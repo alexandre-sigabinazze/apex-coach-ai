@@ -8,6 +8,7 @@ import com.apexcoach.ai.data.model.CoachAdvice
 import com.apexcoach.ai.data.model.HealthSnapshot
 import com.apexcoach.ai.data.model.MealEntryEntity
 import com.apexcoach.ai.data.model.MovementAnalysisEntity
+import com.apexcoach.ai.data.model.SatietyLevel
 import com.apexcoach.ai.data.model.UserProfileEntity
 import com.apexcoach.ai.data.model.WorkoutLogEntity
 import kotlinx.coroutines.Dispatchers
@@ -168,7 +169,8 @@ class GeminiCoachService {
         recentWorkouts: List<WorkoutLogEntity>,
         latestMeasurements: List<BodyMeasurementEntity>,
         health: HealthSnapshot,
-        dailyPhotoBitmap: Bitmap?
+        dailyPhotoBitmap: Bitmap?,
+        todaySatiety: SatietyLevel? = null
     ): CoachAdvice = withContext(Dispatchers.IO) {
         val nowTime = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
         val kcalToday = todayMeals.sumOf { it.calories }
@@ -182,14 +184,15 @@ class GeminiCoachService {
                 "Prontidão boa para combinar hipertrofia com pliometria de vôlei. Mantenha aquecimento de manguito e tornozelos."
             }
             val kcalDiff = profile.calorieTarget - kcalToday
+            val satietyText = todaySatiety?.coachGuidance ?: ""
             return@withContext CoachAdvice(
                 headline = "Plano do dia calibrado para ${profile.goal.label}",
                 readinessScore = if (health.sleepHoursLastNight in 0.1..6.0) 68 else 86,
-                nutritionAdjustment = if (kcalDiff > 0) {
-                    "Faltam ~$kcalDiff kcal e ${(profile.proteinTargetG - proteinToday).coerceAtLeast(0)}g de proteína hoje. Priorize carboidrato complexo antes do vôlei."
+                nutritionAdjustment = (if (kcalDiff > 0) {
+                    "Faltam ~$kcalDiff kcal e ${(profile.proteinTargetG - proteinToday).coerceAtLeast(0)}g de proteína hoje (treino às ${profile.gymWorkoutTime}). "
                 } else {
-                    "Meta calórica atingida ($kcalToday kcal). Mantenha hidratação e proteína fracionada."
-                },
+                    "Meta calórica atingida ($kcalToday kcal). "
+                }) + satietyText,
                 hypertrophyAdjustment = "Mantenha RIR 1–2 nos exercícios principais (${profile.split.label}) e busque +2 kg onde completou 12 reps com folga.",
                 volleyballAndRecoveryNote = sleepNote,
                 bodyCompositionTrend = latest?.let {
@@ -204,6 +207,8 @@ class GeminiCoachService {
             Analise TODOS os indicadores abaixo (e a foto diária, se anexada) e gere ajustes objetivos para hoje:
 
             - Perfil: ${profile.name}, ${profile.age} anos, ${profile.heightCm} cm, ${profile.weightKg} kg, objetivo: ${profile.goal.label}, divisão: ${profile.split.label}
+            - Horários de treino: Academia ${profile.gymWorkoutTime} | Vôlei ${profile.volleyballTime.ifBlank { "não informado" }}
+            - Saciedade relatada hoje: ${todaySatiety?.label ?: "não registrada"} | Não come: ${profile.dislikedIngredientsCsv.ifBlank { "sem restrições" }} | Suplementos: ${profile.selectedSupplementsCsv}
             - Meta diária: ${profile.calorieTarget} kcal (P: ${profile.proteinTargetG}g, C: ${profile.carbsTargetG}g, G: ${profile.fatTargetG}g)
             - Ingerido hoje: $kcalToday kcal (P: ${proteinToday}g, C: ${todayMeals.sumOf { it.carbsG }}g, G: ${todayMeals.sumOf { it.fatG }}g)
             - Health Connect (Samsung/Fitbit/Xiaomi): ${health.stepsToday} passos, ${health.activeCaloriesToday} kcal ativas, FC média ${health.avgHeartRateBpm} bpm, sono ${health.sleepHoursLastNight}h, vôlei na semana: ${health.volleyballSessionsThisWeek}

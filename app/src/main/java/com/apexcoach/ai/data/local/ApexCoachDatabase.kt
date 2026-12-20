@@ -12,11 +12,13 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import com.apexcoach.ai.data.model.BodyMeasurementEntity
+import com.apexcoach.ai.data.model.DailySatietyLogEntity
 import com.apexcoach.ai.data.model.GymEntity
 import com.apexcoach.ai.data.model.MealEntryEntity
 import com.apexcoach.ai.data.model.MovementAnalysisEntity
 import com.apexcoach.ai.data.model.RpgClass
 import com.apexcoach.ai.data.model.RpgXpEventEntity
+import com.apexcoach.ai.data.model.SatietyLevel
 import com.apexcoach.ai.data.model.TrainingGoal
 import com.apexcoach.ai.data.model.UserGender
 import com.apexcoach.ai.data.model.UserProfileEntity
@@ -37,6 +39,8 @@ class ApexTypeConverters {
     @TypeConverter fun toGender(value: String): UserGender = UserGender.valueOf(value)
     @TypeConverter fun fromRpgClass(c: RpgClass): String = c.name
     @TypeConverter fun toRpgClass(value: String): RpgClass = RpgClass.valueOf(value)
+    @TypeConverter fun fromSatiety(s: SatietyLevel): String = s.name
+    @TypeConverter fun toSatiety(value: String): SatietyLevel = SatietyLevel.valueOf(value)
 }
 
 @Dao
@@ -126,6 +130,18 @@ interface RpgXpEventDao {
     suspend fun insert(event: RpgXpEventEntity): Long
 }
 
+@Dao
+interface DailySatietyDao {
+    @Query("SELECT * FROM daily_satiety_logs WHERE dateIso = :dateIso LIMIT 1")
+    fun observeForDate(dateIso: String): Flow<DailySatietyLogEntity?>
+
+    @Query("SELECT * FROM daily_satiety_logs ORDER BY timestampMs DESC LIMIT 14")
+    fun observeRecent(): Flow<List<DailySatietyLogEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(log: DailySatietyLogEntity)
+}
+
 @Database(
     entities = [
         UserProfileEntity::class,
@@ -135,9 +151,10 @@ interface RpgXpEventDao {
         BodyMeasurementEntity::class,
         MovementAnalysisEntity::class,
         VolleyballTestEntity::class,
-        RpgXpEventEntity::class
+        RpgXpEventEntity::class,
+        DailySatietyLogEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(ApexTypeConverters::class)
@@ -150,6 +167,7 @@ abstract class ApexCoachDatabase : RoomDatabase() {
     abstract fun movementAnalysisDao(): MovementAnalysisDao
     abstract fun volleyballTestDao(): VolleyballTestDao
     abstract fun rpgXpEventDao(): RpgXpEventDao
+    abstract fun dailySatietyDao(): DailySatietyDao
 
     companion object {
         @Volatile private var INSTANCE: ApexCoachDatabase? = null

@@ -16,14 +16,18 @@ import com.apexcoach.ai.data.local.SeedData
 import com.apexcoach.ai.data.model.AdaptedExercise
 import com.apexcoach.ai.data.model.BodyMeasurementEntity
 import com.apexcoach.ai.data.model.CoachAdvice
+import com.apexcoach.ai.data.model.DailySatietyLogEntity
 import com.apexcoach.ai.data.model.EquipmentCatalog
+import com.apexcoach.ai.data.model.FitProductItem
 import com.apexcoach.ai.data.model.GymEntity
 import com.apexcoach.ai.data.model.HealthSnapshot
+import com.apexcoach.ai.data.model.LivUpMeal
 import com.apexcoach.ai.data.model.MealEntryEntity
 import com.apexcoach.ai.data.model.MovementAnalysisEntity
 import com.apexcoach.ai.data.model.RpgClass
 import com.apexcoach.ai.data.model.RpgEngine
 import com.apexcoach.ai.data.model.RpgXpEventEntity
+import com.apexcoach.ai.data.model.SatietyLevel
 import com.apexcoach.ai.data.model.SportsScienceEngine
 import com.apexcoach.ai.data.model.TrainingGoal
 import com.apexcoach.ai.data.model.UserGender
@@ -84,6 +88,9 @@ class ApexCoachViewModel(application: Application) : AndroidViewModel(applicatio
     val xpEvents: StateFlow<List<RpgXpEventEntity>> = db.rpgXpEventDao().observeEvents()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val todaySatiety: StateFlow<DailySatietyLogEntity?> = db.dailySatietyDao().observeForDate(todayIso)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
     private val _isProfileLoaded = MutableStateFlow(false)
     val isProfileLoaded: StateFlow<Boolean> = _isProfileLoaded.asStateFlow()
 
@@ -134,7 +141,9 @@ class ApexCoachViewModel(application: Application) : AndroidViewModel(applicatio
         birthDate: String,
         gender: UserGender,
         heightCm: Double,
-        weightKg: Double
+        weightKg: Double,
+        gymWorkoutTime: String = "18:30",
+        volleyballTime: String = "20:00"
     ) {
         viewModelScope.launch {
             val current = db.userProfileDao().getProfileOnce() ?: userProfile.value
@@ -159,6 +168,8 @@ class ApexCoachViewModel(application: Application) : AndroidViewModel(applicatio
                     isMale = isMale,
                     heightCm = heightCm,
                     weightKg = weightKg,
+                    gymWorkoutTime = gymWorkoutTime.trim().ifBlank { "18:30" },
+                    volleyballTime = volleyballTime.trim(),
                     calorieTarget = targets.calories,
                     proteinTargetG = targets.proteinG,
                     carbsTargetG = targets.carbsG,
@@ -168,6 +179,99 @@ class ApexCoachViewModel(application: Application) : AndroidViewModel(applicatio
                 )
             )
             _statusMessage.value = "Bem-vindo, $name! Jornada iniciada como Aprendiz (Nível 1)."
+        }
+    }
+
+    fun updateDietPreferences(
+        dislikedIds: Set<String>,
+        supplementIds: Set<String>,
+        gymWorkoutTime: String,
+        volleyballTime: String
+    ) {
+        viewModelScope.launch {
+            val current = db.userProfileDao().getProfileOnce() ?: userProfile.value
+            db.userProfileDao().upsert(
+                current.copy(
+                    dislikedIngredientsCsv = dislikedIds.joinToString(","),
+                    selectedSupplementsCsv = supplementIds.joinToString(","),
+                    gymWorkoutTime = gymWorkoutTime.trim().ifBlank { "18:30" },
+                    volleyballTime = volleyballTime.trim()
+                )
+            )
+            _statusMessage.value = "Preferências de dieta, Liv Up, suplementos e horários atualizados!"
+        }
+    }
+
+    fun logDailySatiety(level: SatietyLevel, note: String = "") {
+        viewModelScope.launch {
+            db.dailySatietyDao().upsert(
+                DailySatietyLogEntity(
+                    dateIso = todayIso,
+                    level = level,
+                    note = note.trim()
+                )
+            )
+            // Recalcula meta calórica considerando o feedback de fome/saciedade
+            val current = db.userProfileDao().getProfileOnce() ?: userProfile.value
+            val baseTargets = SportsScienceEngine.calculateMacroTargets(
+                weightKg = current.weightKg,
+                heightCm = current.heightCm,
+                age = current.age,
+                isMale = current.isMale,
+                bodyFatPercent = current.bodyFatPercent,
+                activityMultiplier = current.activityMultiplier,
+                goal = current.goal,
+                extraActiveCalories = _healthSnapshot.value.activeCaloriesToday
+            )
+            val adjustedCalories = (baseTargets.calories + level.calorieAdjustment).coerceAtLeast(1500)
+            val adjustedCarbs = (baseTargets.carbsG + (level.calorieAdjustment / 4)).coerceAtLeast(80)
+            db.userProfileDao().upsert(
+                current.copy(
+                    calorieTarget = adjustedCalories,
+                    carbsTargetG = adjustedCarbs
+                )
+            )
+            _statusMessage.value = "Saciedade registrada (${level.label}). Meta ajustada para $adjustedCalories kcal!"
+            awardXp(XpActionType.MEAL_MANUAL, "Check-in Saciedade (${level.label})")
+            refreshCoachAdvice()
+        }
+    }
+
+    fun logLivUpMeal(meal: LivUpMeal, mealType: String) {
+        viewModelScope.launch {
+            db.mealDao().insert(
+                MealEntryEntity(
+                    dateIso = todayIso,
+                    mealType = mealType,
+                    description = "Liv Up: ${meal.name} (${meal.portionG}g)",
+                    calories = meal.calories,
+                    proteinG = meal.proteinG,
+                    carbsG = meal.carbsG,
+                    fatG = meal.fatG,
+                    aiConfidenceNote = "Catálogo Liv Up • ${meal.highlight}"
+                )
+            )
+            _statusMessage.value = "Marmita Liv Up adicionada ($mealType): ${meal.calories} kcal • ${meal.proteinG}g P!"
+            awardXp(XpActionType.MEAL_PHOTO, "Marmita Liv Up ($mealType)")
+        }
+    }
+
+    fun logFitProduct(product: FitProductItem, mealType: String = "Suplemento / Lanche") {
+        viewModelScope.launch {
+            db.mealDao().insert(
+                MealEntryEntity(
+                    dateIso = todayIso,
+                    mealType = mealType,
+                    description = "${product.name} — ${product.servingLabel}",
+                    calories = product.calories,
+                    proteinG = product.proteinG,
+                    carbsG = product.carbsG,
+                    fatG = product.fatG,
+                    aiConfidenceNote = product.brandOrType
+                )
+            )
+            _statusMessage.value = "${product.name} registrado! (${product.proteinG}g P)"
+            awardXp(XpActionType.MEAL_MANUAL, "Produto Fit: ${product.name}")
         }
     }
 
@@ -624,7 +728,8 @@ class ApexCoachViewModel(application: Application) : AndroidViewModel(applicatio
                 recentWorkouts = recentWorkoutLogs.value,
                 latestMeasurements = measurements.value,
                 health = _healthSnapshot.value,
-                dailyPhotoBitmap = latestPhoto
+                dailyPhotoBitmap = latestPhoto,
+                todaySatiety = todaySatiety.value?.level
             )
             _isBusy.value = false
         }

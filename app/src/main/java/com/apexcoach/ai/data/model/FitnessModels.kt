@@ -100,8 +100,19 @@ data class UserProfileEntity(
     val statInt: Int = 5,
     val statDex: Int = 5,
     val statLuk: Int = 5,
-    val streakDays: Int = 1
-)
+    val streakDays: Int = 1,
+    // Preferências de Dieta (Liv Up, Suplementos e Horários de Treino)
+    val dislikedIngredientsCsv: String = "",
+    val selectedSupplementsCsv: String = "yopro_25,whey_conc,creatina",
+    val gymWorkoutTime: String = "18:30",
+    val volleyballTime: String = "20:00"
+) {
+    fun dislikedSet(): Set<String> =
+        dislikedIngredientsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+
+    fun supplementsSet(): Set<String> =
+        selectedSupplementsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+}
 
 @Entity(tableName = "meal_entries")
 data class MealEntryEntity(
@@ -207,6 +218,14 @@ data class RpgXpEventEntity(
     val dateIso: String,
     val actionLabel: String,
     val xpEarned: Int,
+    val timestampMs: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "daily_satiety_logs")
+data class DailySatietyLogEntity(
+    @PrimaryKey val dateIso: String,
+    val level: SatietyLevel,
+    val note: String = "",
     val timestampMs: Long = System.currentTimeMillis()
 )
 
