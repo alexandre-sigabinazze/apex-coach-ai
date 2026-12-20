@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path name="meals" path="meals/" />
+    <files-path name="progress" path="progress/" />
+    <files-path name="videos" path="videos/" />
+    <cache-path name="camera_cache" path="." />
+</paths>

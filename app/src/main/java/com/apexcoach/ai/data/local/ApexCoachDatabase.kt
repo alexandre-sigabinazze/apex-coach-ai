@@ -1,0 +1,167 @@
+package com.apexcoach.ai.data.local
+
+import android.content.Context
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverter
+import androidx.room.TypeConverters
+import com.apexcoach.ai.data.model.BodyMeasurementEntity
+import com.apexcoach.ai.data.model.GymEntity
+import com.apexcoach.ai.data.model.MealEntryEntity
+import com.apexcoach.ai.data.model.MovementAnalysisEntity
+import com.apexcoach.ai.data.model.RpgClass
+import com.apexcoach.ai.data.model.RpgXpEventEntity
+import com.apexcoach.ai.data.model.TrainingGoal
+import com.apexcoach.ai.data.model.UserGender
+import com.apexcoach.ai.data.model.UserProfileEntity
+import com.apexcoach.ai.data.model.VolleyballTestEntity
+import com.apexcoach.ai.data.model.WorkoutCategory
+import com.apexcoach.ai.data.model.WorkoutLogEntity
+import com.apexcoach.ai.data.model.WorkoutSplit
+import kotlinx.coroutines.flow.Flow
+
+class ApexTypeConverters {
+    @TypeConverter fun fromGoal(goal: TrainingGoal): String = goal.name
+    @TypeConverter fun toGoal(value: String): TrainingGoal = TrainingGoal.valueOf(value)
+    @TypeConverter fun fromSplit(split: WorkoutSplit): String = split.name
+    @TypeConverter fun toSplit(value: String): WorkoutSplit = WorkoutSplit.valueOf(value)
+    @TypeConverter fun fromWorkoutCategory(cat: WorkoutCategory): String = cat.name
+    @TypeConverter fun toWorkoutCategory(value: String): WorkoutCategory = WorkoutCategory.valueOf(value)
+    @TypeConverter fun fromGender(g: UserGender): String = g.name
+    @TypeConverter fun toGender(value: String): UserGender = UserGender.valueOf(value)
+    @TypeConverter fun fromRpgClass(c: RpgClass): String = c.name
+    @TypeConverter fun toRpgClass(value: String): RpgClass = RpgClass.valueOf(value)
+}
+
+@Dao
+interface UserProfileDao {
+    @Query("SELECT * FROM user_profile WHERE id = 1")
+    fun observeProfile(): Flow<UserProfileEntity?>
+
+    @Query("SELECT * FROM user_profile WHERE id = 1")
+    suspend fun getProfileOnce(): UserProfileEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(profile: UserProfileEntity)
+}
+
+@Dao
+interface MealDao {
+    @Query("SELECT * FROM meal_entries WHERE dateIso = :dateIso ORDER BY timestampMs DESC")
+    fun observeMealsForDate(dateIso: String): Flow<List<MealEntryEntity>>
+
+    @Query("SELECT * FROM meal_entries ORDER BY timestampMs DESC LIMIT 30")
+    fun observeRecentMeals(): Flow<List<MealEntryEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(meal: MealEntryEntity): Long
+
+    @Delete
+    suspend fun delete(meal: MealEntryEntity)
+}
+
+@Dao
+interface GymDao {
+    @Query("SELECT * FROM gyms ORDER BY id ASC")
+    fun observeGyms(): Flow<List<GymEntity>>
+
+    @Query("SELECT COUNT(*) FROM gyms")
+    suspend fun count(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(gym: GymEntity): Long
+
+    @Delete
+    suspend fun delete(gym: GymEntity)
+}
+
+@Dao
+interface WorkoutLogDao {
+    @Query("SELECT * FROM workout_logs ORDER BY timestampMs DESC LIMIT 100")
+    fun observeRecentLogs(): Flow<List<WorkoutLogEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(log: WorkoutLogEntity): Long
+}
+
+@Dao
+interface BodyMeasurementDao {
+    @Query("SELECT * FROM body_measurements ORDER BY timestampMs DESC LIMIT 30")
+    fun observeMeasurements(): Flow<List<BodyMeasurementEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(measurement: BodyMeasurementEntity): Long
+}
+
+@Dao
+interface MovementAnalysisDao {
+    @Query("SELECT * FROM movement_analyses ORDER BY timestampMs DESC LIMIT 20")
+    fun observeAnalyses(): Flow<List<MovementAnalysisEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(analysis: MovementAnalysisEntity): Long
+}
+
+@Dao
+interface VolleyballTestDao {
+    @Query("SELECT * FROM volleyball_tests ORDER BY timestampMs DESC LIMIT 20")
+    fun observeTests(): Flow<List<VolleyballTestEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(test: VolleyballTestEntity): Long
+}
+
+@Dao
+interface RpgXpEventDao {
+    @Query("SELECT * FROM rpg_xp_events ORDER BY timestampMs DESC LIMIT 30")
+    fun observeEvents(): Flow<List<RpgXpEventEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(event: RpgXpEventEntity): Long
+}
+
+@Database(
+    entities = [
+        UserProfileEntity::class,
+        MealEntryEntity::class,
+        GymEntity::class,
+        WorkoutLogEntity::class,
+        BodyMeasurementEntity::class,
+        MovementAnalysisEntity::class,
+        VolleyballTestEntity::class,
+        RpgXpEventEntity::class
+    ],
+    version = 3,
+    exportSchema = false
+)
+@TypeConverters(ApexTypeConverters::class)
+abstract class ApexCoachDatabase : RoomDatabase() {
+    abstract fun userProfileDao(): UserProfileDao
+    abstract fun mealDao(): MealDao
+    abstract fun gymDao(): GymDao
+    abstract fun workoutLogDao(): WorkoutLogDao
+    abstract fun bodyMeasurementDao(): BodyMeasurementDao
+    abstract fun movementAnalysisDao(): MovementAnalysisDao
+    abstract fun volleyballTestDao(): VolleyballTestDao
+    abstract fun rpgXpEventDao(): RpgXpEventDao
+
+    companion object {
+        @Volatile private var INSTANCE: ApexCoachDatabase? = null
+
+        fun getInstance(context: Context): ApexCoachDatabase {
+            return INSTANCE ?: synchronized(this) {
+                INSTANCE ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    ApexCoachDatabase::class.java,
+                    "apex_coach_ai.db"
+                ).fallbackToDestructiveMigration().build().also { INSTANCE = it }
+            }
+        }
+    }
+}
