@@ -193,6 +193,50 @@ class ApexCoachViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun updateAccountProfile(
+        name: String,
+        birthDate: String,
+        gender: UserGender,
+        heightCm: Double,
+        weightKg: Double,
+        avatarId: String,
+        apiKey: String
+    ) {
+        viewModelScope.launch {
+            val current = db.userProfileDao().getProfileOnce() ?: userProfile.value
+            val age = RpgEngine.calculateAgeFromBirthDate(birthDate)
+            val isMale = gender != UserGender.FEMALE
+            val targets = SportsScienceEngine.calculateMacroTargets(
+                weightKg = weightKg,
+                heightCm = heightCm,
+                age = age,
+                isMale = isMale,
+                bodyFatPercent = current.bodyFatPercent,
+                activityMultiplier = current.activityMultiplier,
+                goal = current.goal,
+                extraActiveCalories = _healthSnapshot.value.activeCaloriesToday
+            )
+            db.userProfileDao().upsert(
+                current.copy(
+                    name = name.trim().ifBlank { current.name },
+                    birthDate = birthDate.trim().ifBlank { current.birthDate },
+                    gender = gender,
+                    age = age,
+                    isMale = isMale,
+                    heightCm = heightCm,
+                    weightKg = weightKg,
+                    avatarId = avatarId,
+                    calorieTarget = targets.calories,
+                    proteinTargetG = targets.proteinG,
+                    carbsTargetG = targets.carbsG,
+                    fatTargetG = targets.fatG
+                )
+            )
+            saveGeminiApiKey(apiKey)
+            _statusMessage.value = "Conta e configurações salvas!"
+        }
+    }
+
     fun addWeeklyScheduleEntry(dayOfWeek: Int, timeText: String, sport: SportType) {
         viewModelScope.launch {
             val cleanTime = timeText.trim().ifBlank { "18:30" }

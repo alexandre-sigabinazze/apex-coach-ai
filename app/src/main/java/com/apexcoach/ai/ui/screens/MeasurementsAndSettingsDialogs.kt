@@ -3,6 +3,7 @@ package com.apexcoach.ai.ui.screens
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,9 @@ import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -32,17 +36,29 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.apexcoach.ai.BuildConfig
+import com.apexcoach.ai.data.model.HunterAvatar
+import com.apexcoach.ai.data.model.UserGender
+import com.apexcoach.ai.data.model.UserProfileEntity
 import com.apexcoach.ai.data.update.UpdateUiState
+import com.apexcoach.ai.ui.components.HunterAvatarPortrait
 import com.apexcoach.ai.ui.theme.DarkGray
 import com.apexcoach.ai.ui.theme.EnergeticOrange
+import com.apexcoach.ai.ui.theme.ManaPurpleGlow
 import com.apexcoach.ai.ui.theme.MediumGray
 import com.apexcoach.ai.ui.theme.PureWhite
+import com.apexcoach.ai.ui.theme.RankGoldOrange
 import com.apexcoach.ai.ui.theme.RoyalPurple
+import com.apexcoach.ai.ui.theme.SystemObsidian
+import com.apexcoach.ai.ui.theme.SystemPanelBorder
 import com.apexcoach.ai.ui.theme.SystemPanelGray
+import com.apexcoach.ai.ui.theme.SystemTextGray
 
 data class BodyMeasurementFormData(
     val weightKg: Double?,
@@ -209,43 +225,126 @@ private fun NumField(
 }
 
 @Composable
-fun SettingsDialog(
+fun AccountAndSettingsDialog(
+    profile: UserProfileEntity,
     currentApiKey: String,
     updateState: UpdateUiState,
     onCheckUpdate: () -> Unit,
     onInstallUpdate: (apkUrl: String, latestVersion: String) -> Unit,
     onDismiss: () -> Unit,
-    onSaveApiKey: (String) -> Unit
+    onSaveAll: (
+        name: String,
+        birthDate: String,
+        gender: UserGender,
+        heightCm: Double,
+        weightKg: Double,
+        avatarId: String,
+        apiKey: String
+    ) -> Unit
 ) {
+    var name by remember { mutableStateOf(profile.name) }
+    var birthDate by remember { mutableStateOf(profile.birthDate) }
+    var gender by remember { mutableStateOf(profile.gender) }
+    var height by remember { mutableStateOf(profile.heightCm.toString()) }
+    var weight by remember { mutableStateOf(profile.weightKg.toString()) }
+    var avatarId by remember { mutableStateOf(profile.avatarId) }
     var key by remember { mutableStateOf(currentApiKey) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = SystemPanelGray,
-        title = { Text("Configurações e Atualizações", style = MaterialTheme.typography.titleLarge) },
+        title = {
+            Text(
+                text = "[ CONTA & CONFIGURAÇÕES ]",
+                color = ManaPurpleGlow,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 14.sp,
+                letterSpacing = 1.sp
+            )
+        },
         text = {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(450.dp)
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                // Seção 1: Conta & Avatar
+                Text("Avatar do Caçador", color = RankGoldOrange, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    HunterAvatar.entries.forEach { av ->
+                        val selected = avatarId == av.id
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.clickable { avatarId = av.id }
+                        ) {
+                            HunterAvatarPortrait(
+                                avatarId = av.id,
+                                size = if (selected) 58.dp else 48.dp,
+                                isSelected = selected
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(av.label, color = if (selected) RankGoldOrange else SystemTextGray, fontSize = 11.sp)
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Nome") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = birthDate,
+                    onValueChange = { birthDate = it },
+                    label = { Text("Nascimento (dd/mm/aaaa)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    UserGender.entries.forEach { g ->
+                        FilterChip(
+                            selected = gender == g,
+                            onClick = { gender = g },
+                            label = { Text(g.label, fontSize = 11.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = RoyalPurple,
+                                selectedLabelColor = PureWhite,
+                                containerColor = SystemObsidian,
+                                labelColor = SystemTextGray
+                            )
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumField("Altura (cm)", height, { height = it }, Modifier.weight(1f))
+                    NumField("Peso (kg)", weight, { weight = it }, Modifier.weight(1f))
+                }
+
+                HorizontalDivider(color = SystemPanelBorder)
+
+                // Seção 2: Atualização do Aplicativo
                 Text(
-                    "Atualização Automática (v${BuildConfig.VERSION_NAME})",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = RoyalPurple
+                    "Atualização do App (v${BuildConfig.VERSION_NAME})",
+                    color = RankGoldOrange,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp
                 )
                 when (updateState) {
                     is UpdateUiState.Checking -> {
-                        Text("Verificando nova versão no GitHub...", style = MaterialTheme.typography.bodyMedium, color = DarkGray)
+                        Text("Verificando nova versão no GitHub...", style = MaterialTheme.typography.bodyMedium, color = SystemTextGray)
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = EnergeticOrange)
                     }
                     is UpdateUiState.Available -> {
-                        Text(
-                            "Nova versão v${updateState.latestVersion} disponível!",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = EnergeticOrange
-                        )
+                        Text("Nova versão v${updateState.latestVersion} disponível!", color = EnergeticOrange, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         if (updateState.releaseNotes.isNotBlank()) {
-                            Text(updateState.releaseNotes, style = MaterialTheme.typography.bodyMedium, color = DarkGray)
+                            Text(updateState.releaseNotes, style = MaterialTheme.typography.bodyMedium, color = SystemTextGray)
                         }
                         Button(
                             onClick = { onInstallUpdate(updateState.apkDownloadUrl, updateState.latestVersion) },
@@ -255,11 +354,11 @@ fun SettingsDialog(
                         ) {
                             Icon(Icons.Default.SystemUpdate, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Baixar e Atualizar para v${updateState.latestVersion}")
+                            Text("Baixar e Atualizar p/ v${updateState.latestVersion}")
                         }
                     }
                     is UpdateUiState.Downloading -> {
-                        Text("Baixando atualização: ${updateState.progressPercent}%", style = MaterialTheme.typography.bodyMedium, color = RoyalPurple)
+                        Text("Baixando: ${updateState.progressPercent}%", color = ManaPurpleGlow, fontWeight = FontWeight.Bold)
                         LinearProgressIndicator(
                             progress = { updateState.progressPercent / 100f },
                             modifier = Modifier.fillMaxWidth(),
@@ -267,23 +366,19 @@ fun SettingsDialog(
                         )
                     }
                     is UpdateUiState.UpToDate -> {
-                        Text("Seu app já está na versão mais recente (v${updateState.currentVersion}).", style = MaterialTheme.typography.bodyMedium, color = DarkGray)
-                        OutlinedButton(
-                            onClick = onCheckUpdate,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        ) { Text("Verificar Novamente") }
+                        Text("App atualizado (v${updateState.currentVersion}).", color = SystemTextGray, fontSize = 12.sp)
+                        OutlinedButton(onClick = onCheckUpdate, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+                            Text("Verificar Novamente")
+                        }
                     }
                     is UpdateUiState.ReadyToInstall -> {
-                        Text("Instalador da v${updateState.latestVersion} aberto!", style = MaterialTheme.typography.bodyMedium, color = RoyalPurple)
+                        Text("Instalador da v${updateState.latestVersion} aberto!", color = ManaPurpleGlow)
                     }
                     is UpdateUiState.Error -> {
-                        Text(updateState.message, style = MaterialTheme.typography.bodyMedium, color = EnergeticOrange)
-                        OutlinedButton(
-                            onClick = onCheckUpdate,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        ) { Text("Tentar Novamente") }
+                        Text(updateState.message, color = EnergeticOrange, fontSize = 12.sp)
+                        OutlinedButton(onClick = onCheckUpdate, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+                            Text("Tentar Novamente")
+                        }
                     }
                     is UpdateUiState.Idle -> {
                         Button(
@@ -299,11 +394,10 @@ fun SettingsDialog(
                     }
                 }
 
-                Text(
-                    "Google Gemini / Vertex API Key:",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = RoyalPurple
-                )
+                HorizontalDivider(color = SystemPanelBorder)
+
+                // Seção 3: IA e Wearables
+                Text("Google Gemini / Vertex API Key", color = RankGoldOrange, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 OutlinedTextField(
                     value = key,
                     onValueChange = { key = it },
@@ -311,30 +405,57 @@ fun SettingsDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Text("Sincronização Wearables (Health Connect)", color = RankGoldOrange, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Text(
-                    "Como sincronizar seus relógios:",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = RoyalPurple
-                )
-                Text(
-                    "• Samsung Health: Configurações > Health Connect > Permitir tudo.\n" +
-                        "• Fitbit: Perfil > Configurações do Fitbit > Health Connect.\n" +
-                        "• Xiaomi (Mi Fitness): Perfil > Dados de terceiros > Health Connect.",
+                    "• Samsung Health: Config. > Health Connect\n" +
+                        "• Fitbit: Perfil > Config. Fitbit > Health Connect\n" +
+                        "• Xiaomi (Mi Fitness): Perfil > Terceiros > Health Connect",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = DarkGray
+                    color = SystemTextGray
                 )
             }
         },
         confirmButton = {
             Button(
-                onClick = { onSaveApiKey(key) },
+                onClick = {
+                    onSaveAll(
+                        name,
+                        birthDate,
+                        gender,
+                        height.replace(",", ".").toDoubleOrNull() ?: profile.heightCm,
+                        weight.replace(",", ".").toDoubleOrNull() ?: profile.weightKg,
+                        avatarId,
+                        key
+                    )
+                },
                 colors = ButtonDefaults.buttonColors(containerColor = RoyalPurple)
             ) {
                 Text("Salvar")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Fechar", color = MediumGray) }
+            TextButton(onClick = onDismiss) { Text("Fechar", color = SystemTextGray) }
         }
+    )
+}
+
+@Composable
+fun SettingsDialog(
+    currentApiKey: String,
+    updateState: UpdateUiState,
+    onCheckUpdate: () -> Unit,
+    onInstallUpdate: (apkUrl: String, latestVersion: String) -> Unit,
+    onDismiss: () -> Unit,
+    onSaveApiKey: (String) -> Unit
+) {
+    // Mantido apenas por compatibilidade caso alguma tela antiga o referencie
+    AccountAndSettingsDialog(
+        profile = UserProfileEntity(),
+        currentApiKey = currentApiKey,
+        updateState = updateState,
+        onCheckUpdate = onCheckUpdate,
+        onInstallUpdate = onInstallUpdate,
+        onDismiss = onDismiss,
+        onSaveAll = { _, _, _, _, _, _, apiKey -> onSaveApiKey(apiKey) }
     )
 }

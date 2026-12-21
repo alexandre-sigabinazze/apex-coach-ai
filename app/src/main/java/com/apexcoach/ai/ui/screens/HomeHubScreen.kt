@@ -120,22 +120,26 @@ fun HomeHubScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Header do Caçador (compacto, limpo e com identidade forte)
+        // Header do Caçador — toque no Avatar abre Conta & Configurações (estilo Antigravity)
         item {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onNavigateTab("evolution") },
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                HunterAvatarPortrait(
-                    avatarId = profile.avatarId,
-                    rank = levelInfo.rank,
-                    size = 58.dp,
-                    isSelected = true
-                )
+                Box(modifier = Modifier.clickable { showSettingsDialog = true }) {
+                    HunterAvatarPortrait(
+                        avatarId = profile.avatarId,
+                        rank = levelInfo.rank,
+                        size = 62.dp,
+                        isSelected = true
+                    )
+                }
                 Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onNavigateTab("evolution") }
+                ) {
                     Text(
                         text = profile.name,
                         style = MaterialTheme.typography.titleLarge,
@@ -147,7 +151,7 @@ fun HomeHubScreen(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(5.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     LinearProgressIndicator(
                         progress = { levelInfo.progressFraction },
                         modifier = Modifier
@@ -157,16 +161,6 @@ fun HomeHubScreen(
                         color = EnergeticOrange,
                         trackColor = SystemPanelElevated
                     )
-                }
-                Spacer(modifier = Modifier.width(6.dp))
-                IconButton(onClick = {
-                    viewModel.checkForAppUpdate()
-                    showSettingsDialog = true
-                }) {
-                    Icon(Icons.Default.SystemUpdate, contentDescription = "Atualizar", tint = EnergeticOrange)
-                }
-                IconButton(onClick = { showSettingsDialog = true }) {
-                    Icon(Icons.Default.Settings, contentDescription = "Configurações", tint = SystemTextGray)
                 }
             }
         }
@@ -370,14 +364,15 @@ fun HomeHubScreen(
     if (showSettingsDialog) {
         val currentKey by viewModel.geminiApiKey.collectAsState()
         val updateState by viewModel.updateState.collectAsState()
-        SettingsDialog(
+        AccountAndSettingsDialog(
+            profile = profile,
             currentApiKey = currentKey,
             updateState = updateState,
             onCheckUpdate = { viewModel.checkForAppUpdate() },
             onInstallUpdate = { url, ver -> viewModel.downloadAndInstallUpdate(url, ver) },
             onDismiss = { showSettingsDialog = false },
-            onSaveApiKey = {
-                viewModel.saveGeminiApiKey(it)
+            onSaveAll = { n, dob, g, h, w, av, key ->
+                viewModel.updateAccountProfile(n, dob, g, h, w, av, key)
                 showSettingsDialog = false
             }
         )
