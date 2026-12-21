@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
@@ -64,10 +65,15 @@ import com.apexcoach.ai.ui.theme.RoyalPurple
 import com.apexcoach.ai.ui.theme.SoftOrange
 import com.apexcoach.ai.ui.theme.SoftPurple
 import com.apexcoach.ai.ui.theme.SurfaceGray
+import com.apexcoach.ai.ui.theme.SystemObsidian
+import com.apexcoach.ai.ui.theme.SystemPanelGray
 import com.apexcoach.ai.ui.viewmodel.ApexCoachViewModel
 
 @Composable
-fun GymsScreen(viewModel: ApexCoachViewModel) {
+fun GymsScreen(
+    viewModel: ApexCoachViewModel,
+    onBack: (() -> Unit)? = null
+) {
     val gyms by viewModel.gyms.collectAsState()
     val activeGym by viewModel.activeGym.collectAsState()
 
@@ -77,16 +83,25 @@ fun GymsScreen(viewModel: ApexCoachViewModel) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(PureWhite),
+            .background(SystemObsidian),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text("Minhas Academias", style = MaterialTheme.typography.headlineLarge)
-            Text(
-                text = "Cadastre cada academia e marque os aparelhos disponíveis. Seus treinos de hipertrofia, vôlei e abdômen se ajustam automaticamente.",
-                style = MaterialTheme.typography.bodyMedium
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = PureWhite)
+                    }
+                }
+                Column {
+                    Text("Minhas Academias", style = MaterialTheme.typography.headlineMedium)
+                    Text(
+                        text = "Presets Smart Fit / Gaviões ou personalize os aparelhos.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
         }
 
         item {
@@ -110,7 +125,7 @@ fun GymsScreen(viewModel: ApexCoachViewModel) {
             Card(
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = if (isActive) SoftPurple else PureWhite
+                    containerColor = if (isActive) SoftPurple else SystemPanelGray
                 ),
                 border = BorderStroke(
                     width = if (isActive) 2.dp else 1.dp,
@@ -205,7 +220,7 @@ private fun GymEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = PureWhite,
+        containerColor = SystemPanelGray,
         title = {
             Text(
                 text = if (initial == null) "Nova Academia" else "Editar Aparelhos",

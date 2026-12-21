@@ -357,7 +357,7 @@ fun LogSetDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = PureWhite,
+        containerColor = com.apexcoach.ai.ui.theme.SystemPanelGray,
         title = { Text("Registrar Série — $exerciseName", style = MaterialTheme.typography.titleMedium) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

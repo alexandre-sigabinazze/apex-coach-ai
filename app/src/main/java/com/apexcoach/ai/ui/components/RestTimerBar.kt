@@ -64,8 +64,8 @@ fun RestTimerBar(
 
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SoftOrange),
-        border = BorderStroke(1.dp, EnergeticOrange.copy(alpha = 0.4f)),
+        colors = CardDefaults.cardColors(containerColor = com.apexcoach.ai.ui.theme.SystemPanelElevated),
+        border = BorderStroke(1.5.dp, EnergeticOrange),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {

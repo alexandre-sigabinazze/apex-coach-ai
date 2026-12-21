@@ -2,36 +2,40 @@ package com.apexcoach.ai.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Paleta oficial do aplicativo: Branco, Roxo, Laranja e Cinza
+// Paleta oficial Dark Gaming (Solo Leveling): Cinza Obsidiana, Roxo Mana, Laranja Energia e Branco Puro
+val SystemObsidian = Color(0xFF0B0D14)
+val SystemSurface = Color(0xFF111420)
+val SystemPanelGray = Color(0xFF171B2A)
+val SystemPanelElevated = Color(0xFF1F2437)
+val SystemPanelBorder = Color(0xFF2C324D)
+
 val PureWhite = Color(0xFFFFFFFF)
-val SoftWhite = Color(0xFFF9FAFB)
-val SurfaceGray = Color(0xFFF3F4F6)
-val BorderGray = Color(0xFFE5E7EB)
-val MediumGray = Color(0xFF6B7280)
-val DarkGray = Color(0xFF1F2937)
-val CharcoalGray = Color(0xFF111827)
+val SystemTextGray = Color(0xFFB8C0D4)
+val MutedTextGray = Color(0xFF7B849E)
 
-// Roxo (IA, Coach, identidade principal)
-val RoyalPurple = Color(0xFF6D28D9)
-val VibrantPurple = Color(0xFF7C3AED)
-val SoftPurple = Color(0xFFEDE9FE)
-val DeepPurple = Color(0xFF4C1D95)
+// Roxo Mana (Identidade principal, Sistema, IA)
+val RoyalPurple = Color(0xFF7C3AED)
+val VibrantPurple = Color(0xFF8B5CF6)
+val ManaPurpleGlow = Color(0xFFA855F7)
+val DeepPurple = Color(0xFF2E1065)
+val SoftPurple = Color(0xFF231942)
 
-// Laranja (Ação rápida, câmera de dieta, energia, vôlei, recordes)
+// Laranja Energia (Ação, Câmera, Rank, Quests, Vôlei)
 val EnergeticOrange = Color(0xFFF97316)
 val DeepOrange = Color(0xFFEA580C)
-val SoftOrange = Color(0xFFFFEDD5)
-
-// Estados sutis mantendo harmonia
-val SuccessGreen = Color(0xFF15803D)
-val SoftGreen = Color(0xFFDCFCE7)
-val AlertRed = Color(0xFFDC2626)
-val SoftRed = Color(0xFFFEE2E2)
-
-// Solo Leveling [SYSTEM] — Cinza Obsidiana + Roxo Mana + Laranja Energia + Branco
-val SystemObsidian = Color(0xFF0E101A)
-val SystemPanelGray = Color(0xFF171A29)
-val SystemPanelBorder = Color(0xFF2D3250)
-val ManaPurpleGlow = Color(0xFFA855F7)
 val RankGoldOrange = Color(0xFFFB923C)
-val SystemTextGray = Color(0xFFD1D5DB)
+val SoftOrange = Color(0xFF331D12)
+
+// Compatibilidade de nomes usados em componentes existentes
+val SoftWhite = SystemSurface
+val SurfaceGray = SystemPanelElevated
+val BorderGray = SystemPanelBorder
+val MediumGray = SystemTextGray
+val DarkGray = SystemTextGray
+val CharcoalGray = PureWhite
+
+// Estados
+val SuccessGreen = Color(0xFF22C55E)
+val SoftGreen = Color(0xFF122C1E)
+val AlertRed = Color(0xFFEF4444)
+val SoftRed = Color(0xFF35161A)

@@ -53,7 +53,7 @@ fun TrendLineChartCard(
 ) {
     Card(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = PureWhite),
+        colors = CardDefaults.cardColors(containerColor = com.apexcoach.ai.ui.theme.SystemPanelGray),
         border = BorderStroke(1.dp, BorderGray),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -147,7 +147,7 @@ fun DailyPhotoTimelineCard(measurements: List<BodyMeasurementEntity>) {
 
     Card(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = PureWhite),
+        colors = CardDefaults.cardColors(containerColor = com.apexcoach.ai.ui.theme.SystemPanelGray),
         border = BorderStroke(1.dp, BorderGray),
         modifier = Modifier.fillMaxWidth()
     ) {

@@ -1,39 +1,39 @@
 package com.apexcoach.ai.ui.theme
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 
-private val ApexLightColorScheme = lightColorScheme(
-    primary = RoyalPurple,
+private val ApexDarkGamingScheme = darkColorScheme(
+    primary = VibrantPurple,
     onPrimary = PureWhite,
     primaryContainer = SoftPurple,
-    onPrimaryContainer = DeepPurple,
+    onPrimaryContainer = ManaPurpleGlow,
 
     secondary = EnergeticOrange,
     onSecondary = PureWhite,
     secondaryContainer = SoftOrange,
-    onSecondaryContainer = DeepOrange,
+    onSecondaryContainer = RankGoldOrange,
 
-    tertiary = DarkGray,
-    onTertiary = PureWhite,
-    tertiaryContainer = SurfaceGray,
-    onTertiaryContainer = CharcoalGray,
+    tertiary = RankGoldOrange,
+    onTertiary = SystemObsidian,
+    tertiaryContainer = SystemPanelElevated,
+    onTertiaryContainer = PureWhite,
 
-    background = PureWhite,
-    onBackground = CharcoalGray,
-    surface = PureWhite,
-    onSurface = CharcoalGray,
-    surfaceVariant = SurfaceGray,
-    onSurfaceVariant = MediumGray,
-    outline = BorderGray,
-    outlineVariant = SurfaceGray
+    background = SystemObsidian,
+    onBackground = PureWhite,
+    surface = SystemSurface,
+    onSurface = PureWhite,
+    surfaceVariant = SystemPanelGray,
+    onSurfaceVariant = SystemTextGray,
+    outline = SystemPanelBorder,
+    outlineVariant = SystemPanelElevated
 )
 
 @Composable
 fun ApexCoachTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = ApexLightColorScheme,
+        colorScheme = ApexDarkGamingScheme,
         typography = ApexTypography,
         content = content
     )

@@ -89,7 +89,7 @@ fun ExerciseGuideDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = PureWhite,
+        containerColor = com.apexcoach.ai.ui.theme.SystemPanelGray,
         title = {
             Column {
                 Text(exercise.name, style = MaterialTheme.typography.titleLarge, color = CharcoalGray)

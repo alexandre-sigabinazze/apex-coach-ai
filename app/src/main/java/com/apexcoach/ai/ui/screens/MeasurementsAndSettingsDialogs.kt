@@ -42,6 +42,7 @@ import com.apexcoach.ai.ui.theme.EnergeticOrange
 import com.apexcoach.ai.ui.theme.MediumGray
 import com.apexcoach.ai.ui.theme.PureWhite
 import com.apexcoach.ai.ui.theme.RoyalPurple
+import com.apexcoach.ai.ui.theme.SystemPanelGray
 
 data class BodyMeasurementFormData(
     val weightKg: Double?,
@@ -96,7 +97,7 @@ fun BodyMeasurementDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = PureWhite,
+        containerColor = SystemPanelGray,
         title = { Text("Indicadores & Foto Diária", style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(
@@ -220,7 +221,7 @@ fun SettingsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = PureWhite,
+        containerColor = SystemPanelGray,
         title = { Text("Configurações e Atualizações", style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(

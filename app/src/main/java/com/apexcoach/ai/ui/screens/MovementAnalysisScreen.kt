@@ -62,6 +62,8 @@ import com.apexcoach.ai.ui.theme.SoftOrange
 import com.apexcoach.ai.ui.theme.SoftPurple
 import com.apexcoach.ai.ui.theme.SoftRed
 import com.apexcoach.ai.ui.theme.SuccessGreen
+import com.apexcoach.ai.ui.theme.SystemObsidian
+import com.apexcoach.ai.ui.theme.SystemPanelGray
 import com.apexcoach.ai.ui.viewmodel.ApexCoachViewModel
 import java.io.File
 
@@ -98,7 +100,7 @@ fun MovementAnalysisScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(PureWhite),
+            .background(SystemObsidian),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -193,7 +195,7 @@ private fun MovementResultCard(analysis: MovementAnalysisEntity) {
 
     Card(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = PureWhite),
+        colors = CardDefaults.cardColors(containerColor = SystemPanelGray),
         border = BorderStroke(1.dp, BorderGray),
         modifier = Modifier.fillMaxWidth()
     ) {
