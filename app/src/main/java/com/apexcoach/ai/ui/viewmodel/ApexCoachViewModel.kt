@@ -18,12 +18,17 @@ import com.apexcoach.ai.data.model.BodyMeasurementEntity
 import com.apexcoach.ai.data.model.CoachAdvice
 import com.apexcoach.ai.data.model.DailySatietyLogEntity
 import com.apexcoach.ai.data.model.EquipmentCatalog
+import com.apexcoach.ai.data.model.ExerciseDefinition
+import com.apexcoach.ai.data.model.ExerciseFeedbackEntity
+import com.apexcoach.ai.data.model.ExecutionFeedbackLevel
+import com.apexcoach.ai.data.model.ExperienceLevel
 import com.apexcoach.ai.data.model.FitProductItem
 import com.apexcoach.ai.data.model.GymEntity
 import com.apexcoach.ai.data.model.HealthSnapshot
 import com.apexcoach.ai.data.model.LivUpMeal
 import com.apexcoach.ai.data.model.MealEntryEntity
 import com.apexcoach.ai.data.model.MovementAnalysisEntity
+import com.apexcoach.ai.data.model.PlannedWorkoutDayEntity
 import com.apexcoach.ai.data.model.RpgClass
 import com.apexcoach.ai.data.model.RpgEngine
 import com.apexcoach.ai.data.model.RpgXpEventEntity
@@ -37,6 +42,7 @@ import com.apexcoach.ai.data.model.VolleyballTestEntity
 import com.apexcoach.ai.data.model.WeeklyScheduleEntryEntity
 import com.apexcoach.ai.data.model.WorkoutCategory
 import com.apexcoach.ai.data.model.WorkoutLogEntity
+import com.apexcoach.ai.data.model.WorkoutPlannerEngine
 import com.apexcoach.ai.data.model.WorkoutSplit
 import com.apexcoach.ai.data.model.XpActionType
 import com.apexcoach.ai.data.update.AppUpdateManager
@@ -95,6 +101,15 @@ class ApexCoachViewModel(application: Application) : AndroidViewModel(applicatio
 
     val weeklySchedule: StateFlow<List<WeeklyScheduleEntryEntity>> = db.weeklyScheduleDao().observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val plannedWorkoutDays: StateFlow<List<PlannedWorkoutDayEntity>> = db.plannedWorkoutDao().observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val exerciseFeedbacks: StateFlow<List<ExerciseFeedbackEntity>> = db.exerciseFeedbackDao().observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _activeSessionDay = MutableStateFlow<Int?>(null)
+    val activeSessionDay: StateFlow<Int?> = _activeSessionDay.asStateFlow()
 
     private val _isProfileLoaded = MutableStateFlow(false)
     val isProfileLoaded: StateFlow<Boolean> = _isProfileLoaded.asStateFlow()
@@ -488,6 +503,7 @@ class ApexCoachViewModel(application: Application) : AndroidViewModel(applicatio
             db.volleyballTestDao().deleteAll()
             db.rpgXpEventDao().deleteAll()
             db.dailySatietyDao().deleteAll()
+            db.exerciseFeedbackDao().deleteAll()
             val current = db.userProfileDao().getProfileOnce() ?: userProfile.value
             db.userProfileDao().upsert(
                 current.copy(
@@ -510,6 +526,111 @@ class ApexCoachViewModel(application: Application) : AndroidViewModel(applicatio
         val eqSet = activeGym.value?.equipmentSet()
             ?: EquipmentCatalog.allEquipment.map { it.id }.toSet()
         return EquipmentCatalog.getAdaptedWorkout(category, eqSet)
+    }
+
+    fun getAdaptedPlannedExercises(day: PlannedWorkoutDayEntity): List<AdaptedExercise> {
+        val eqSet = activeGym.value?.equipmentSet()
+            ?: EquipmentCatalog.allEquipment.map { it.id }.toSet()
+        return WorkoutPlannerEngine.adaptPlannedExercises(day.exerciseIds(), eqSet)
+    }
+
+    fun getSuggestedLoadKg(exercise: ExerciseDefinition): Double {
+        val profile = userProfile.value
+        val lastLog = recentWorkoutLogs.value.firstOrNull { it.exerciseId == exercise.id }
+        val lastFb = exerciseFeedbacks.value.firstOrNull { it.exerciseId == exercise.id }
+        return WorkoutPlannerEngine.suggestLoadKg(
+            exercise = exercise,
+            bodyWeightKg = profile.weightKg,
+            experience = profile.experienceLevel,
+            lastLog = lastLog,
+            lastFeedback = lastFb
+        )
+    }
+
+    fun completeWorkoutInterview(
+        goal: TrainingGoal,
+        experience: ExperienceLevel,
+        selectedDays: Set<Int>,
+        includeVolleyball: Boolean,
+        includeAbs: Boolean,
+        jointCautions: String
+    ) {
+        viewModelScope.launch {
+            val safeDays = if (selectedDays.isEmpty()) setOf(1, 3, 5) else selectedDays
+            val current = db.userProfileDao().getProfileOnce() ?: userProfile.value
+            val targets = SportsScienceEngine.calculateMacroTargets(
+                weightKg = current.weightKg,
+                heightCm = current.heightCm,
+                age = current.age,
+                isMale = current.isMale,
+                bodyFatPercent = current.bodyFatPercent,
+                activityMultiplier = current.activityMultiplier,
+                goal = goal,
+                extraActiveCalories = _healthSnapshot.value.activeCaloriesToday
+            )
+            db.userProfileDao().upsert(
+                current.copy(
+                    goal = goal,
+                    hasCompletedWorkoutInterview = true,
+                    experienceLevel = experience,
+                    trainingDaysCsv = safeDays.sorted().joinToString(","),
+                    includeVolleyballPlan = includeVolleyball,
+                    includeAbsPlan = includeAbs,
+                    jointCautions = jointCautions.trim(),
+                    calorieTarget = targets.calories,
+                    proteinTargetG = targets.proteinG,
+                    carbsTargetG = targets.carbsG,
+                    fatTargetG = targets.fatG
+                )
+            )
+            val plan = WorkoutPlannerEngine.generateWeeklyPlan(
+                selectedDays = safeDays,
+                goal = goal,
+                includeVolleyball = includeVolleyball,
+                includeAbs = includeAbs
+            )
+            db.plannedWorkoutDao().deleteAll()
+            db.plannedWorkoutDao().upsertAll(plan)
+            _statusMessage.value = "[SISTEMA] Plano semanal montado para ${safeDays.size} dias! (+50 XP)"
+            awardXp(XpActionType.HYPERTROPHY_SET, "Plano de Treino Criado")
+        }
+    }
+
+    fun startWorkoutSession(dayOfWeek: Int) {
+        _activeSessionDay.value = dayOfWeek
+        _statusMessage.value = "[RAID INICIADA] Registre suas séries e dê feedback ao final de cada exercício!"
+    }
+
+    fun finishWorkoutSession() {
+        viewModelScope.launch {
+            _activeSessionDay.value = null
+            _isRestRunning.value = false
+            _statusMessage.value = "[RAID CONCLUÍDA] Treino finalizado! Cargas atualizadas para a próxima sessão (+120 XP)."
+            awardXp(XpActionType.DAILY_PHOTO, "Treino do Dia Concluído")
+        }
+    }
+
+    fun submitExerciseFeedback(
+        exerciseId: String,
+        exerciseName: String,
+        feedback: ExecutionFeedbackLevel,
+        lastUsedWeightKg: Double,
+        note: String = ""
+    ) {
+        viewModelScope.launch {
+            db.exerciseFeedbackDao().insert(
+                ExerciseFeedbackEntity(
+                    dateIso = todayIso,
+                    exerciseId = exerciseId,
+                    exerciseName = exerciseName,
+                    feedback = feedback,
+                    lastUsedWeightKg = lastUsedWeightKg,
+                    note = note.trim()
+                )
+            )
+            _statusMessage.value = "Feedback salvo (${feedback.label})! ${feedback.summaryTip}"
+            awardXp(XpActionType.HYPERTROPHY_SET, "Feedback: $exerciseName")
+        }
     }
 
     fun updateProfileGoalAndSplit(goal: TrainingGoal, split: WorkoutSplit) {

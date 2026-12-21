@@ -106,13 +106,23 @@ data class UserProfileEntity(
     val dislikedIngredientsCsv: String = "",
     val selectedSupplementsCsv: String = "yopro_25,whey_conc,creatina",
     val gymWorkoutTime: String = "18:30",
-    val volleyballTime: String = "20:00"
+    val volleyballTime: String = "20:00",
+    // Entrevista de Treino
+    val hasCompletedWorkoutInterview: Boolean = false,
+    val experienceLevel: ExperienceLevel = ExperienceLevel.INTERMEDIATE,
+    val trainingDaysCsv: String = "1,3,5", // 1=Seg .. 7=Dom
+    val includeVolleyballPlan: Boolean = true,
+    val includeAbsPlan: Boolean = true,
+    val jointCautions: String = ""
 ) {
     fun dislikedSet(): Set<String> =
         dislikedIngredientsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
 
     fun supplementsSet(): Set<String> =
         selectedSupplementsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+
+    fun trainingDaysSet(): Set<Int> =
+        trainingDaysCsv.split(",").mapNotNull { it.trim().toIntOrNull() }.toSet()
 }
 
 @Entity(tableName = "meal_entries")
@@ -304,6 +314,49 @@ data class WeeklyScheduleEntryEntity(
     val dayOfWeek: Int, // 1 = Segunda .. 7 = Domingo (ISO java.time.DayOfWeek.value)
     val timeText: String, // HH:mm
     val sport: SportType
+)
+
+enum class ExperienceLevel(val label: String, val loadFactor: Double) {
+    BEGINNER("Iniciante (0–6m)", 0.65),
+    INTERMEDIATE("Intermediário (6m–2a)", 1.0),
+    ADVANCED("Avançado (2a+)", 1.35)
+}
+
+enum class ExecutionFeedbackLevel(
+    val label: String,
+    val emoji: String,
+    val nextLoadMultiplier: Double,
+    val summaryTip: String
+) {
+    TOO_LIGHT("Leve (subir carga)", "🟢", 1.08, "Carga leve: +5% a +8% sugerido no próximo treino."),
+    IDEAL("Perfeito (ideal)", "🟣", 1.03, "Execução ideal! Micro-progressão de +2,5% na próxima."),
+    HEAVY("Pesado (manter)", "🟠", 1.00, "No limite bom: manter a carga até estabilizar as reps."),
+    PAIN_OR_FORM_BREAK("Desconforto / Técnica", "🔴", 0.90, "Reduzir ~10% da carga e revisar postura/vídeo.")
+}
+
+@Entity(tableName = "planned_workout_days")
+data class PlannedWorkoutDayEntity(
+    @PrimaryKey val dayOfWeek: Int, // 1=Seg .. 7=Dom
+    val title: String, // ex: "Treino A — Inferiores & Impulsão"
+    val focusSummary: String,
+    val category: WorkoutCategory,
+    val exerciseIdsCsv: String,
+    val estimatedMinutes: Int = 55
+) {
+    fun exerciseIds(): List<String> =
+        exerciseIdsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+}
+
+@Entity(tableName = "exercise_feedbacks")
+data class ExerciseFeedbackEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val dateIso: String,
+    val exerciseId: String,
+    val exerciseName: String,
+    val feedback: ExecutionFeedbackLevel,
+    val lastUsedWeightKg: Double,
+    val note: String = "",
+    val timestampMs: Long = System.currentTimeMillis()
 )
 
 data class HealthSnapshot(

@@ -13,9 +13,13 @@ import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import com.apexcoach.ai.data.model.BodyMeasurementEntity
 import com.apexcoach.ai.data.model.DailySatietyLogEntity
+import com.apexcoach.ai.data.model.ExerciseFeedbackEntity
+import com.apexcoach.ai.data.model.ExecutionFeedbackLevel
+import com.apexcoach.ai.data.model.ExperienceLevel
 import com.apexcoach.ai.data.model.GymEntity
 import com.apexcoach.ai.data.model.MealEntryEntity
 import com.apexcoach.ai.data.model.MovementAnalysisEntity
+import com.apexcoach.ai.data.model.PlannedWorkoutDayEntity
 import com.apexcoach.ai.data.model.RpgClass
 import com.apexcoach.ai.data.model.RpgXpEventEntity
 import com.apexcoach.ai.data.model.SatietyLevel
@@ -45,6 +49,10 @@ class ApexTypeConverters {
     @TypeConverter fun toSatiety(value: String): SatietyLevel = SatietyLevel.valueOf(value)
     @TypeConverter fun fromSport(s: SportType): String = s.name
     @TypeConverter fun toSport(value: String): SportType = SportType.valueOf(value)
+    @TypeConverter fun fromExp(e: ExperienceLevel): String = e.name
+    @TypeConverter fun toExp(value: String): ExperienceLevel = ExperienceLevel.valueOf(value)
+    @TypeConverter fun fromExecFeedback(f: ExecutionFeedbackLevel): String = f.name
+    @TypeConverter fun toExecFeedback(value: String): ExecutionFeedbackLevel = ExecutionFeedbackLevel.valueOf(value)
 }
 
 @Dao
@@ -182,6 +190,30 @@ interface WeeklyScheduleDao {
     suspend fun delete(entry: WeeklyScheduleEntryEntity)
 }
 
+@Dao
+interface PlannedWorkoutDao {
+    @Query("SELECT * FROM planned_workout_days ORDER BY dayOfWeek ASC")
+    fun observeAll(): Flow<List<PlannedWorkoutDayEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(days: List<PlannedWorkoutDayEntity>)
+
+    @Query("DELETE FROM planned_workout_days")
+    suspend fun deleteAll()
+}
+
+@Dao
+interface ExerciseFeedbackDao {
+    @Query("SELECT * FROM exercise_feedbacks ORDER BY timestampMs DESC LIMIT 100")
+    fun observeAll(): Flow<List<ExerciseFeedbackEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(feedback: ExerciseFeedbackEntity): Long
+
+    @Query("DELETE FROM exercise_feedbacks")
+    suspend fun deleteAll()
+}
+
 @Database(
     entities = [
         UserProfileEntity::class,
@@ -193,9 +225,11 @@ interface WeeklyScheduleDao {
         VolleyballTestEntity::class,
         RpgXpEventEntity::class,
         DailySatietyLogEntity::class,
-        WeeklyScheduleEntryEntity::class
+        WeeklyScheduleEntryEntity::class,
+        PlannedWorkoutDayEntity::class,
+        ExerciseFeedbackEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 @TypeConverters(ApexTypeConverters::class)
@@ -210,6 +244,8 @@ abstract class ApexCoachDatabase : RoomDatabase() {
     abstract fun rpgXpEventDao(): RpgXpEventDao
     abstract fun dailySatietyDao(): DailySatietyDao
     abstract fun weeklyScheduleDao(): WeeklyScheduleDao
+    abstract fun plannedWorkoutDao(): PlannedWorkoutDao
+    abstract fun exerciseFeedbackDao(): ExerciseFeedbackDao
 
     companion object {
         @Volatile private var INSTANCE: ApexCoachDatabase? = null
