@@ -19,10 +19,12 @@ import com.apexcoach.ai.data.model.MovementAnalysisEntity
 import com.apexcoach.ai.data.model.RpgClass
 import com.apexcoach.ai.data.model.RpgXpEventEntity
 import com.apexcoach.ai.data.model.SatietyLevel
+import com.apexcoach.ai.data.model.SportType
 import com.apexcoach.ai.data.model.TrainingGoal
 import com.apexcoach.ai.data.model.UserGender
 import com.apexcoach.ai.data.model.UserProfileEntity
 import com.apexcoach.ai.data.model.VolleyballTestEntity
+import com.apexcoach.ai.data.model.WeeklyScheduleEntryEntity
 import com.apexcoach.ai.data.model.WorkoutCategory
 import com.apexcoach.ai.data.model.WorkoutLogEntity
 import com.apexcoach.ai.data.model.WorkoutSplit
@@ -41,6 +43,8 @@ class ApexTypeConverters {
     @TypeConverter fun toRpgClass(value: String): RpgClass = RpgClass.valueOf(value)
     @TypeConverter fun fromSatiety(s: SatietyLevel): String = s.name
     @TypeConverter fun toSatiety(value: String): SatietyLevel = SatietyLevel.valueOf(value)
+    @TypeConverter fun fromSport(s: SportType): String = s.name
+    @TypeConverter fun toSport(value: String): SportType = SportType.valueOf(value)
 }
 
 @Dao
@@ -142,6 +146,21 @@ interface DailySatietyDao {
     suspend fun upsert(log: DailySatietyLogEntity)
 }
 
+@Dao
+interface WeeklyScheduleDao {
+    @Query("SELECT * FROM weekly_schedule_entries ORDER BY dayOfWeek ASC, timeText ASC")
+    fun observeAll(): Flow<List<WeeklyScheduleEntryEntity>>
+
+    @Query("SELECT COUNT(*) FROM weekly_schedule_entries")
+    suspend fun count(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(entry: WeeklyScheduleEntryEntity): Long
+
+    @Delete
+    suspend fun delete(entry: WeeklyScheduleEntryEntity)
+}
+
 @Database(
     entities = [
         UserProfileEntity::class,
@@ -152,9 +171,10 @@ interface DailySatietyDao {
         MovementAnalysisEntity::class,
         VolleyballTestEntity::class,
         RpgXpEventEntity::class,
-        DailySatietyLogEntity::class
+        DailySatietyLogEntity::class,
+        WeeklyScheduleEntryEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(ApexTypeConverters::class)
@@ -168,6 +188,7 @@ abstract class ApexCoachDatabase : RoomDatabase() {
     abstract fun volleyballTestDao(): VolleyballTestDao
     abstract fun rpgXpEventDao(): RpgXpEventDao
     abstract fun dailySatietyDao(): DailySatietyDao
+    abstract fun weeklyScheduleDao(): WeeklyScheduleDao
 
     companion object {
         @Volatile private var INSTANCE: ApexCoachDatabase? = null

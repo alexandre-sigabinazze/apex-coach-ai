@@ -418,43 +418,34 @@ object LivUpAndSupplementsCatalog {
     }
 
     /**
-     * Gera o cronograma diário de refeições ajustado automaticamente aos horários de
-     * Musculação e Vôlei, integrando Marmitas Liv Up e os suplementos selecionados.
+     * Gera o cronograma diário de refeições ajustado automaticamente aos esportes
+     * e horários cadastrados para o dia de HOJE na agenda semanal.
      */
-    fun buildDailyMealSchedule(
-        gymTimeStr: String,
-        volleyballTimeStr: String,
+    fun buildDailyMealScheduleForToday(
+        todayWorkouts: List<WeeklyScheduleEntryEntity>,
         suggestedMeals: List<LivUpMeal>,
         selectedProductIds: Set<String>,
         satiety: SatietyLevel?
     ): List<ScheduledMealSlot> {
         val fmt = DateTimeFormatter.ofPattern("HH:mm")
-        val gymTime = runCatching { LocalTime.parse(gymTimeStr.trim(), fmt) }.getOrNull()
-        val volleyTime = runCatching { LocalTime.parse(volleyballTimeStr.trim(), fmt) }.getOrNull()
-
         val lunchLivUp = suggestedMeals.getOrNull(0)?.name ?: "Prato proteico com arroz e legumes"
         val dinnerLivUp = suggestedMeals.getOrNull(1)?.name ?: lunchLivUp
 
         val hasYoPro25 = "yopro_25" in selectedProductIds
-        val hasYoPro15 = "yopro_15" in selectedProductIds
         val hasWhey = "whey_conc" in selectedProductIds || "whey_iso" in selectedProductIds
         val hasCreatina = "creatina" in selectedProductIds
-
-        val postProtein = when {
-            hasWhey && hasCreatina -> "Whey Protein (1 scoop) + Creatina (5g) + fruta"
-            hasYoPro25 && hasCreatina -> "YoPRO 25g + Creatina (5g)"
-            hasYoPro25 -> "YoPRO 25g"
-            hasWhey -> "Whey Protein (1 scoop)"
-            hasYoPro15 -> "YoPRO 15g + fruta"
-            else -> "Refeição rica em proteína magra (30g+)"
-        }
+        val supplementSuffix = buildList {
+            if (hasWhey) add("Whey")
+            if (hasYoPro25) add("YoPRO 25g")
+            if (hasCreatina) add("Creatina 5g")
+        }.joinToString(" + ")
 
         val slots = mutableListOf<ScheduledMealSlot>()
         slots.add(
             ScheduledMealSlot(
                 timeLabel = "07:30",
                 mealTitle = "Café da Manhã",
-                recommendation = "Ovos + pão/aveia + fruta" + if (hasCreatina && gymTime != null && gymTime.hour < 11) " + Creatina 5g" else ""
+                recommendation = "Ovos + pão/aveia + fruta" + if (todayWorkouts.isEmpty() && hasCreatina) " + Creatina 5g" else ""
             )
         )
         slots.add(
@@ -465,48 +456,45 @@ object LivUpAndSupplementsCatalog {
             )
         )
 
-        if (gymTime != null) {
-            val preTime = gymTime.minusMinutes(75).format(fmt)
-            val postTime = gymTime.plusMinutes(75).format(fmt)
+        if (todayWorkouts.isEmpty()) {
             slots.add(
                 ScheduledMealSlot(
-                    timeLabel = preTime,
-                    mealTitle = "Pré-Treino Academia (${gymTime.format(fmt)})",
-                    recommendation = if (satiety == SatietyLevel.TOO_FULL) {
-                        "Carboidrato leve (banana/tapioca) + ${if (hasYoPro15) "YoPRO 15g" else "proteína leve"}"
-                    } else {
-                        "Carboidrato de fácil digestão (pão/banana/aveia) + ${if (hasYoPro25) "YoPRO 25g" else if (hasWhey) "Whey" else "proteína magra"}"
-                    },
-                    isWorkoutWindow = true
+                    timeLabel = "16:00",
+                    mealTitle = "Lanche da Tarde (Dia de Descanso)",
+                    recommendation = if (hasYoPro25) "YoPRO 25g + fruta (foco em recuperação muscular)" else "Iogurte proteico ou ovos + fruta"
                 )
             )
-            slots.add(
-                ScheduledMealSlot(
-                    timeLabel = postTime,
-                    mealTitle = "Pós-Treino Academia",
-                    recommendation = postProtein,
-                    isWorkoutWindow = true
-                )
-            )
-        }
-
-        if (volleyTime != null) {
-            val preVolley = volleyTime.minusMinutes(60).format(fmt)
-            slots.add(
-                ScheduledMealSlot(
-                    timeLabel = preVolley,
-                    mealTitle = "Pré-Vôlei (${volleyTime.format(fmt)})",
-                    recommendation = "Energia rápida (banana/mel/pão) + hidratação com eletrólitos para máxima impulsão",
-                    isWorkoutWindow = true
-                )
-            )
+        } else {
+            todayWorkouts.forEach { entry ->
+                val parsed = runCatching { LocalTime.parse(entry.timeText.trim(), fmt) }.getOrNull()
+                if (parsed != null) {
+                    val preTime = parsed.minusMinutes(70).format(fmt)
+                    val postTime = parsed.plusMinutes(70).format(fmt)
+                    slots.add(
+                        ScheduledMealSlot(
+                            timeLabel = preTime,
+                            mealTitle = "Pré-${entry.sport.label} (${entry.timeText})",
+                            recommendation = entry.sport.preWorkoutTip,
+                            isWorkoutWindow = true
+                        )
+                    )
+                    slots.add(
+                        ScheduledMealSlot(
+                            timeLabel = postTime,
+                            mealTitle = "Pós-${entry.sport.label}",
+                            recommendation = entry.sport.postWorkoutTip + if (supplementSuffix.isNotBlank()) " • Stack: $supplementSuffix" else "",
+                            isWorkoutWindow = true
+                        )
+                    )
+                }
+            }
         }
 
         slots.add(
             ScheduledMealSlot(
                 timeLabel = "20:30",
                 mealTitle = "Jantar (Sugestão Liv Up)",
-                recommendation = "Marmita Liv Up: $dinnerLivUp" + if (satiety == SatietyLevel.VERY_HUNGRY) " + salada/legumes extras p/ saciedade" else ""
+                recommendation = "Marmita Liv Up: $dinnerLivUp" + if (satiety == SatietyLevel.VERY_HUNGRY) " + legumes extras p/ saciedade" else ""
             )
         )
 

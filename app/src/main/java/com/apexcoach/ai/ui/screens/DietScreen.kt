@@ -27,12 +27,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocalDining
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
@@ -72,6 +73,8 @@ import com.apexcoach.ai.data.model.LivUpAndSupplementsCatalog
 import com.apexcoach.ai.data.model.LivUpMeal
 import com.apexcoach.ai.data.model.MealEntryEntity
 import com.apexcoach.ai.data.model.SatietyLevel
+import com.apexcoach.ai.data.model.SportType
+import com.apexcoach.ai.data.model.WeeklyScheduleEntryEntity
 import com.apexcoach.ai.ui.theme.BorderGray
 import com.apexcoach.ai.ui.theme.CharcoalGray
 import com.apexcoach.ai.ui.theme.DarkGray
@@ -86,12 +89,24 @@ import com.apexcoach.ai.ui.theme.SuccessGreen
 import com.apexcoach.ai.ui.theme.SurfaceGray
 import com.apexcoach.ai.ui.viewmodel.ApexCoachViewModel
 import java.io.File
+import java.time.LocalDate
 
 private enum class DietTab(val label: String) {
-    TODAY("Hoje & Horários"),
+    TODAY("Hoje"),
+    WEEKLY_SCHEDULE("Agenda Semanal"),
     LIVUP("Liv Up & Restrições"),
     SUPPLEMENTS("YoPRO, Whey & Creatina")
 }
+
+private val weekDaysPt: List<Pair<Int, String>> = listOf(
+    1 to "Segunda-feira",
+    2 to "Terça-feira",
+    3 to "Quarta-feira",
+    4 to "Quinta-feira",
+    5 to "Sexta-feira",
+    6 to "Sábado",
+    7 to "Domingo"
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -100,6 +115,7 @@ fun DietScreen(viewModel: ApexCoachViewModel) {
     val profile by viewModel.userProfile.collectAsState()
     val meals by viewModel.todayMeals.collectAsState()
     val todaySatiety by viewModel.todaySatiety.collectAsState()
+    val weeklySchedule by viewModel.weeklySchedule.collectAsState()
     val isBusy by viewModel.isBusy.collectAsState()
 
     var activeTab by remember { mutableStateOf(DietTab.TODAY) }
@@ -107,7 +123,12 @@ fun DietScreen(viewModel: ApexCoachViewModel) {
     var selectedMealType by remember { mutableStateOf("Almoço") }
     var editingMeal by remember { mutableStateOf<MealEntryEntity?>(null) }
     var addingManual by remember { mutableStateOf(false) }
-    var showScheduleDialog by remember { mutableStateOf(false) }
+    var addingScheduleForDay by remember { mutableStateOf<Pair<Int, String>?>(null) }
+
+    val todayDayOfWeek = LocalDate.now().dayOfWeek.value
+    val todayWorkouts = remember(weeklySchedule, todayDayOfWeek) {
+        weeklySchedule.filter { it.dayOfWeek == todayDayOfWeek }
+    }
 
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicturePreview()
@@ -122,10 +143,9 @@ fun DietScreen(viewModel: ApexCoachViewModel) {
     val livUpFiltered = remember(dislikedSet, profile.goal, todaySatiety) {
         LivUpAndSupplementsCatalog.filterLivUpMeals(dislikedSet, profile.goal, todaySatiety?.level)
     }
-    val scheduleSlots = remember(profile.gymWorkoutTime, profile.volleyballTime, livUpFiltered, supplementSet, todaySatiety) {
-        LivUpAndSupplementsCatalog.buildDailyMealSchedule(
-            gymTimeStr = profile.gymWorkoutTime,
-            volleyballTimeStr = profile.volleyballTime,
+    val scheduleSlots = remember(todayWorkouts, livUpFiltered, supplementSet, todaySatiety) {
+        LivUpAndSupplementsCatalog.buildDailyMealScheduleForToday(
+            todayWorkouts = todayWorkouts,
             suggestedMeals = livUpFiltered,
             selectedProductIds = supplementSet,
             satiety = todaySatiety?.level
@@ -345,16 +365,20 @@ fun DietScreen(viewModel: ApexCoachViewModel) {
                                     Icon(Icons.Default.Schedule, contentDescription = null, tint = RoyalPurple)
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Column {
-                                        Text("Plano por Horário de Treino", style = MaterialTheme.typography.titleMedium)
+                                        Text("Plano Alimentar de Hoje", style = MaterialTheme.typography.titleMedium)
                                         Text(
-                                            "Academia: ${profile.gymWorkoutTime} • Vôlei: ${profile.volleyballTime.ifBlank { "—" }}",
+                                            text = if (todayWorkouts.isEmpty()) {
+                                                "Nenhum treino agendado hoje (Dia de Descanso)"
+                                            } else {
+                                                todayWorkouts.joinToString(" • ") { "${it.sport.emoji} ${it.sport.label} ${it.timeText}" }
+                                            },
                                             style = MaterialTheme.typography.labelSmall,
                                             color = EnergeticOrange
                                         )
                                     }
                                 }
-                                TextButton(onClick = { showScheduleDialog = true }) {
-                                    Text("Alterar", color = RoyalPurple)
+                                TextButton(onClick = { activeTab = DietTab.WEEKLY_SCHEDULE }) {
+                                    Text("Agenda", color = RoyalPurple)
                                 }
                             }
                             scheduleSlots.forEach { slot ->
@@ -392,6 +416,37 @@ fun DietScreen(viewModel: ApexCoachViewModel) {
                         meal = meal,
                         onEdit = { editingMeal = meal },
                         onDelete = { viewModel.deleteMeal(meal) }
+                    )
+                }
+            }
+
+            DietTab.WEEKLY_SCHEDULE -> {
+                item {
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = SoftPurple.copy(alpha = 0.55f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text("Sua Semana de Treinos & Esportes", style = MaterialTheme.typography.titleMedium, color = CharcoalGray)
+                            Text(
+                                "Adicione em cada dia da semana os horários e esportes (Musculação, Vôlei, Corrida, Tênis, Natação etc.). A dieta do dia se ajusta sozinha!",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = DarkGray
+                            )
+                        }
+                    }
+                }
+
+                items(weekDaysPt, key = { it.first }) { (dayNum, dayLabel) ->
+                    val isToday = dayNum == todayDayOfWeek
+                    val dayEntries = weeklySchedule.filter { it.dayOfWeek == dayNum }
+                    DayScheduleBox(
+                        dayLabel = dayLabel,
+                        isToday = isToday,
+                        entries = dayEntries,
+                        onAddClick = { addingScheduleForDay = dayNum to dayLabel },
+                        onRemoveEntry = { viewModel.removeWeeklyScheduleEntry(it) }
                     )
                 }
             }
@@ -465,7 +520,7 @@ fun DietScreen(viewModel: ApexCoachViewModel) {
                                     }
                                 }) {
                                     Text("Abrir Liv Up", color = EnergeticOrange)
-                                    Icon(Icons.Default.OpenInNew, contentDescription = null, tint = EnergeticOrange, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = EnergeticOrange, modifier = Modifier.size(16.dp))
                                 }
                             }
                             if (lunch != null) {
@@ -559,22 +614,154 @@ fun DietScreen(viewModel: ApexCoachViewModel) {
         )
     }
 
-    if (showScheduleDialog) {
-        WorkoutScheduleDialog(
-            initialGymTime = profile.gymWorkoutTime,
-            initialVolleyTime = profile.volleyballTime,
-            onDismiss = { showScheduleDialog = false },
-            onSave = { gTime, vTime ->
-                viewModel.updateDietPreferences(
-                    dislikedIds = dislikedSet,
-                    supplementIds = supplementSet,
-                    gymWorkoutTime = gTime,
-                    volleyballTime = vTime
-                )
-                showScheduleDialog = false
+    addingScheduleForDay?.let { (dayNum, dayLabel) ->
+        AddSportScheduleDialog(
+            dayLabel = dayLabel,
+            onDismiss = { addingScheduleForDay = null },
+            onSave = { time, sport ->
+                viewModel.addWeeklyScheduleEntry(dayNum, time, sport)
+                addingScheduleForDay = null
             }
         )
     }
+}
+
+@Composable
+private fun DayScheduleBox(
+    dayLabel: String,
+    isToday: Boolean,
+    entries: List<WeeklyScheduleEntryEntity>,
+    onAddClick: () -> Unit,
+    onRemoveEntry: (WeeklyScheduleEntryEntity) -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isToday) SoftOrange.copy(alpha = 0.55f) else PureWhite
+        ),
+        border = BorderStroke(
+            width = if (isToday) 2.dp else 1.dp,
+            color = if (isToday) EnergeticOrange else BorderGray
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(dayLabel, style = MaterialTheme.typography.titleMedium, color = CharcoalGray)
+                    if (isToday) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(EnergeticOrange)
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text("HOJE", style = MaterialTheme.typography.labelSmall, color = PureWhite, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                TextButton(onClick = onAddClick) {
+                    Icon(Icons.Default.Add, contentDescription = null, tint = RoyalPurple)
+                    Text("Adicionar", color = RoyalPurple)
+                }
+            }
+
+            if (entries.isEmpty()) {
+                Text("Descanso / sem treinos cadastrados", style = MaterialTheme.typography.bodyMedium, color = MediumGray)
+            } else {
+                entries.forEach { item ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(SurfaceGray)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = item.timeText,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = RoyalPurple,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = "${item.sport.emoji} ${item.sport.label}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = CharcoalGray
+                            )
+                        }
+                        IconButton(onClick = { onRemoveEntry(item) }, modifier = Modifier.size(28.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = "Remover", tint = MediumGray, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AddSportScheduleDialog(
+    dayLabel: String,
+    onDismiss: () -> Unit,
+    onSave: (timeText: String, sport: SportType) -> Unit
+) {
+    var timeText by remember { mutableStateOf("18:30") }
+    var selectedSport by remember { mutableStateOf(SportType.GYM) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = PureWhite,
+        title = { Text("Adicionar em $dayLabel", style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = timeText,
+                    onValueChange = { timeText = it },
+                    label = { Text("Horário (HH:mm)") },
+                    placeholder = { Text("Ex: 07:00 ou 19:30") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text("Escolha o Esporte:", style = MaterialTheme.typography.titleMedium, color = RoyalPurple)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    SportType.entries.forEach { sport ->
+                        FilterChip(
+                            selected = selectedSport == sport,
+                            onClick = { selectedSport = sport },
+                            label = { Text("${sport.emoji} ${sport.label}") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = EnergeticOrange,
+                                selectedLabelColor = PureWhite,
+                                containerColor = SurfaceGray
+                            )
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(timeText, selectedSport) },
+                colors = ButtonDefaults.buttonColors(containerColor = RoyalPurple)
+            ) { Text("Salvar") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar", color = MediumGray) }
+        }
+    )
 }
 
 @Composable

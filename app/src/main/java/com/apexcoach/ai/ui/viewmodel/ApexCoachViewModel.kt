@@ -28,11 +28,13 @@ import com.apexcoach.ai.data.model.RpgClass
 import com.apexcoach.ai.data.model.RpgEngine
 import com.apexcoach.ai.data.model.RpgXpEventEntity
 import com.apexcoach.ai.data.model.SatietyLevel
+import com.apexcoach.ai.data.model.SportType
 import com.apexcoach.ai.data.model.SportsScienceEngine
 import com.apexcoach.ai.data.model.TrainingGoal
 import com.apexcoach.ai.data.model.UserGender
 import com.apexcoach.ai.data.model.UserProfileEntity
 import com.apexcoach.ai.data.model.VolleyballTestEntity
+import com.apexcoach.ai.data.model.WeeklyScheduleEntryEntity
 import com.apexcoach.ai.data.model.WorkoutCategory
 import com.apexcoach.ai.data.model.WorkoutLogEntity
 import com.apexcoach.ai.data.model.WorkoutSplit
@@ -90,6 +92,9 @@ class ApexCoachViewModel(application: Application) : AndroidViewModel(applicatio
 
     val todaySatiety: StateFlow<DailySatietyLogEntity?> = db.dailySatietyDao().observeForDate(todayIso)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val weeklySchedule: StateFlow<List<WeeklyScheduleEntryEntity>> = db.weeklyScheduleDao().observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _isProfileLoaded = MutableStateFlow(false)
     val isProfileLoaded: StateFlow<Boolean> = _isProfileLoaded.asStateFlow()
@@ -182,11 +187,32 @@ class ApexCoachViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun addWeeklyScheduleEntry(dayOfWeek: Int, timeText: String, sport: SportType) {
+        viewModelScope.launch {
+            val cleanTime = timeText.trim().ifBlank { "18:30" }
+            db.weeklyScheduleDao().insert(
+                WeeklyScheduleEntryEntity(
+                    dayOfWeek = dayOfWeek,
+                    timeText = cleanTime,
+                    sport = sport
+                )
+            )
+            _statusMessage.value = "${sport.emoji} ${sport.label} às $cleanTime adicionado à agenda!"
+        }
+    }
+
+    fun removeWeeklyScheduleEntry(entry: WeeklyScheduleEntryEntity) {
+        viewModelScope.launch {
+            db.weeklyScheduleDao().delete(entry)
+            _statusMessage.value = "${entry.sport.label} (${entry.timeText}) removido da agenda."
+        }
+    }
+
     fun updateDietPreferences(
         dislikedIds: Set<String>,
         supplementIds: Set<String>,
-        gymWorkoutTime: String,
-        volleyballTime: String
+        gymWorkoutTime: String = "",
+        volleyballTime: String = ""
     ) {
         viewModelScope.launch {
             val current = db.userProfileDao().getProfileOnce() ?: userProfile.value

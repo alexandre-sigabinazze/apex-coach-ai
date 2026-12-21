@@ -58,9 +58,7 @@ fun OnboardingScreen(
         birthDate: String,
         gender: UserGender,
         heightCm: Double,
-        weightKg: Double,
-        gymTime: String,
-        volleyTime: String
+        weightKg: Double
     ) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
@@ -68,8 +66,6 @@ fun OnboardingScreen(
     var gender by remember { mutableStateOf(UserGender.MALE) }
     var height by remember { mutableStateOf("180") }
     var weight by remember { mutableStateOf("78") }
-    var gymTime by remember { mutableStateOf("18:30") }
-    var volleyTime by remember { mutableStateOf("20:00") }
 
     Column(
         modifier = Modifier
@@ -187,27 +183,6 @@ fun OnboardingScreen(
                         modifier = Modifier.weight(1f)
                     )
                 }
-
-                Text("Horários de Treino (para ajustar a Dieta)", style = MaterialTheme.typography.titleMedium, color = CharcoalGray)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedTextField(
-                        value = gymTime,
-                        onValueChange = { gymTime = it },
-                        label = { Text("Academia (HH:mm)") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = volleyTime,
-                        onValueChange = { volleyTime = it },
-                        label = { Text("Vôlei (opcional)") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
             }
         }
 
@@ -239,9 +214,7 @@ fun OnboardingScreen(
                     birthDate,
                     gender,
                     height.replace(",", ".").toDoubleOrNull() ?: 180.0,
-                    weight.replace(",", ".").toDoubleOrNull() ?: 78.0,
-                    gymTime,
-                    volleyTime
+                    weight.replace(",", ".").toDoubleOrNull() ?: 78.0
                 )
             },
             modifier = Modifier

@@ -229,6 +229,82 @@ data class DailySatietyLogEntity(
     val timestampMs: Long = System.currentTimeMillis()
 )
 
+enum class SportType(
+    val label: String,
+    val emoji: String,
+    val preWorkoutTip: String,
+    val postWorkoutTip: String
+) {
+    GYM(
+        label = "Musculação",
+        emoji = "🏋️",
+        preWorkoutTip = "Carboidrato complexo + proteína leve (pão/banana + Whey ou YoPRO)",
+        postWorkoutTip = "Whey/YoPRO 25g + Creatina 5g + carboidrato para hipertrofia"
+    ),
+    VOLLEYBALL(
+        label = "Vôlei",
+        emoji = "🏐",
+        preWorkoutTip = "Energia rápida (banana/mel/pão) + eletrólitos para máxima impulsão",
+        postWorkoutTip = "Reidratação + proteína rápida (Whey/YoPRO) + carboidrato"
+    ),
+    RUNNING(
+        label = "Corrida",
+        emoji = "🏃",
+        preWorkoutTip = "Carboidrato de digestão rápida (banana/mel/tapioca), pouca fibra/gordura",
+        postWorkoutTip = "Água + eletrólitos + carboidrato + proteína para reposição de glicogênio"
+    ),
+    TENNIS(
+        label = "Tênis",
+        emoji = "🎾",
+        preWorkoutTip = "Carboidrato moderado + hidratação com eletrólitos para partidas longas",
+        postWorkoutTip = "Reposição de líquidos + proteína magra (YoPRO/Whey) + fruta"
+    ),
+    SWIMMING(
+        label = "Natação",
+        emoji = "🏊",
+        preWorkoutTip = "Lanche leve 60 min antes (banana/pão) para evitar desconforto na água",
+        postWorkoutTip = "Refeição completa rica em carboidratos e 30g+ de proteína"
+    ),
+    CYCLING(
+        label = "Ciclismo",
+        emoji = "🚴",
+        preWorkoutTip = "Carboidrato sustentado (aveia/pão integral) + garrafa com eletrólitos",
+        postWorkoutTip = "Carboidrato + proteína (Whey/YoPRO 25g) para recuperação de pernas"
+    ),
+    BEACH_FOOTBALL(
+        label = "Futebol / Beach Tennis",
+        emoji = "⚽",
+        preWorkoutTip = "Carboidrato leve + eletrólitos (areia/campo exige alta hidratação)",
+        postWorkoutTip = "Isotônico/água + proteína rápida + carboidrato"
+    ),
+    FUNCTIONAL(
+        label = "Funcional / Cross",
+        emoji = "🔥",
+        preWorkoutTip = "Carboidrato moderado + proteína leve 60–75 min antes",
+        postWorkoutTip = "Whey/YoPRO 25g + Creatina 5g + refeição balanceada"
+    ),
+    MARTIAL_ARTS(
+        label = "Lutas / Boxe / Jiu-Jitsu",
+        emoji = "🥋",
+        preWorkoutTip = "Lanche leve rico em carboidrato (evite refeições pesadas 90 min antes)",
+        postWorkoutTip = "Hidratação intensa + proteína + carboidrato para recuperação muscular"
+    ),
+    ABS_MOBILITY(
+        label = "Abdômen / Mobilidade",
+        emoji = "🧘",
+        preWorkoutTip = "Hidratação normal; evite estômago muito cheio",
+        postWorkoutTip = "Manter distribuição normal de proteínas do dia"
+    )
+}
+
+@Entity(tableName = "weekly_schedule_entries")
+data class WeeklyScheduleEntryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val dayOfWeek: Int, // 1 = Segunda .. 7 = Domingo (ISO java.time.DayOfWeek.value)
+    val timeText: String, // HH:mm
+    val sport: SportType
+)
+
 data class HealthSnapshot(
     val isConnected: Boolean = false,
     val sourceSummary: String = "Samsung Health • Fitbit • Xiaomi Mi Fitness",
