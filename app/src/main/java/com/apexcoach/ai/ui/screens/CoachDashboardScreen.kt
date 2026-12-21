@@ -49,17 +49,24 @@ import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
 import com.apexcoach.ai.data.model.RpgEngine
 import com.apexcoach.ai.ui.components.DailyPhotoTimelineCard
+import com.apexcoach.ai.ui.components.HunterAvatarPortrait
+import com.apexcoach.ai.ui.components.SystemStatPill
+import com.apexcoach.ai.ui.components.SystemWindowCard
 import com.apexcoach.ai.ui.components.TrendLineChartCard
 import com.apexcoach.ai.ui.theme.BorderGray
 import com.apexcoach.ai.ui.theme.CharcoalGray
 import com.apexcoach.ai.ui.theme.DarkGray
 import com.apexcoach.ai.ui.theme.EnergeticOrange
+import com.apexcoach.ai.ui.theme.ManaPurpleGlow
 import com.apexcoach.ai.ui.theme.MediumGray
 import com.apexcoach.ai.ui.theme.PureWhite
+import com.apexcoach.ai.ui.theme.RankGoldOrange
 import com.apexcoach.ai.ui.theme.RoyalPurple
 import com.apexcoach.ai.ui.theme.SoftOrange
 import com.apexcoach.ai.ui.theme.SoftPurple
 import com.apexcoach.ai.ui.theme.SurfaceGray
+import com.apexcoach.ai.ui.theme.SystemObsidian
+import com.apexcoach.ai.ui.theme.SystemTextGray
 import com.apexcoach.ai.ui.viewmodel.ApexCoachViewModel
 
 @Composable
@@ -123,59 +130,86 @@ fun CoachDashboardScreen(
             }
         }
 
-        // Card RPG (Visão de Jogo • Fases e Classe)
+        // Card Solo Leveling [ STATUS DO CAÇADOR ] com Avatar RPG
         item {
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (levelInfo.canChooseClass) SoftOrange else SoftPurple
-                ),
-                border = BorderStroke(
-                    width = 1.5.dp,
-                    color = if (levelInfo.canChooseClass) EnergeticOrange else RoyalPurple.copy(alpha = 0.35f)
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onOpenJourney() }
+            SystemWindowCard(
+                systemHeader = "STATUS DO CAÇADOR",
+                badgeText = if (levelInfo.canChooseClass) "CLASSE NV. 20!" else "NV. ${levelInfo.level}",
+                modifier = Modifier.clickable { onOpenJourney() }
             ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = EnergeticOrange)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = "${profile.name} • ${profile.rpgClass.title} (Nv. ${levelInfo.level})",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = CharcoalGray
-                                )
-                                Text(
-                                    text = "Fase ${levelInfo.stage.number}: ${levelInfo.stage.name}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = RoyalPurple,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HunterAvatarPortrait(
+                        avatarId = profile.avatarId,
+                        rank = levelInfo.rank,
+                        size = 76.dp,
+                        isSelected = true
+                    )
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (levelInfo.canChooseClass) "Escolher Classe!" else "Ver Mapa →",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = EnergeticOrange
+                            text = profile.name,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = PureWhite,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = "${profile.rpgClass.title} • ${levelInfo.rank.title}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = RankGoldOrange,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Fase ${levelInfo.stage.number}: ${levelInfo.stage.name}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SystemTextGray
                         )
                     }
-                    LinearProgressIndicator(
-                        progress = { levelInfo.progressFraction },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(4.dp)),
-                        color = EnergeticOrange,
-                        trackColor = PureWhite
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "EXP ${levelInfo.currentLevelXp} / ${levelInfo.xpForNextLevel}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ManaPurpleGlow,
+                        fontWeight = FontWeight.Bold
                     )
+                    Text(
+                        text = if (levelInfo.canChooseClass) "TOQUE P/ ESCOLHER CLASSE →" else "ABRIR DUNGEONS →",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = EnergeticOrange,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(modifier = Modifier.height(5.dp))
+                LinearProgressIndicator(
+                    progress = { levelInfo.progressFraction },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(9.dp)
+                        .clip(RoundedCornerShape(5.dp)),
+                    color = EnergeticOrange,
+                    trackColor = SystemObsidian
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    SystemStatPill("FOR", profile.statStr, Modifier.weight(1f))
+                    SystemStatPill("AGI", profile.statAgi, Modifier.weight(1f))
+                    SystemStatPill("VIT", profile.statVit, Modifier.weight(1f))
+                    SystemStatPill("INT", profile.statInt, Modifier.weight(1f))
+                    SystemStatPill("DES", profile.statDex, Modifier.weight(1f))
+                    SystemStatPill("SOR", profile.statLuk, Modifier.weight(1f))
                 }
             }
         }

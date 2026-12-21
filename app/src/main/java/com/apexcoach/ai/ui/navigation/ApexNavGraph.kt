@@ -65,8 +65,8 @@ fun ApexNavGraph(viewModel: ApexCoachViewModel) {
 
     if (isProfileLoaded && !profile.isOnboarded) {
         OnboardingScreen(
-            onComplete = { name, birthDate, gender, heightCm, weightKg ->
-                viewModel.completeOnboarding(name, birthDate, gender, heightCm, weightKg)
+            onComplete = { name, birthDate, gender, heightCm, weightKg, avatarId ->
+                viewModel.completeOnboarding(name, birthDate, gender, heightCm, weightKg, avatarId)
             }
         )
         return

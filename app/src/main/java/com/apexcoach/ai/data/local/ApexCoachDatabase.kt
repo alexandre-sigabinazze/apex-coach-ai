@@ -174,7 +174,7 @@ interface WeeklyScheduleDao {
         DailySatietyLogEntity::class,
         WeeklyScheduleEntryEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 @TypeConverters(ApexTypeConverters::class)

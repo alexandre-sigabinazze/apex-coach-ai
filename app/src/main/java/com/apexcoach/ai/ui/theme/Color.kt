@@ -27,3 +27,11 @@ val SuccessGreen = Color(0xFF15803D)
 val SoftGreen = Color(0xFFDCFCE7)
 val AlertRed = Color(0xFFDC2626)
 val SoftRed = Color(0xFFFEE2E2)
+
+// Solo Leveling [SYSTEM] — Cinza Obsidiana + Roxo Mana + Laranja Energia + Branco
+val SystemObsidian = Color(0xFF0E101A)
+val SystemPanelGray = Color(0xFF171A29)
+val SystemPanelBorder = Color(0xFF2D3250)
+val ManaPurpleGlow = Color(0xFFA855F7)
+val RankGoldOrange = Color(0xFFFB923C)
+val SystemTextGray = Color(0xFFD1D5DB)

@@ -91,7 +91,8 @@ data class UserProfileEntity(
     val proteinTargetG: Int = 160,
     val carbsTargetG: Int = 365,
     val fatTargetG: Int = 78,
-    // Progressão RPG (estilo Ragnarok)
+    // Progressão RPG (estilo Solo Leveling + Ragnarok)
+    val avatarId: String = "shadow",
     val rpgClass: RpgClass = RpgClass.NOVICE,
     val totalXp: Int = 0,
     val statStr: Int = 5,

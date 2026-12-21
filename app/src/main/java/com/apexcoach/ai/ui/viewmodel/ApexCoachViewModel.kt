@@ -147,8 +147,7 @@ class ApexCoachViewModel(application: Application) : AndroidViewModel(applicatio
         gender: UserGender,
         heightCm: Double,
         weightKg: Double,
-        gymWorkoutTime: String = "18:30",
-        volleyballTime: String = "20:00"
+        avatarId: String = "shadow"
     ) {
         viewModelScope.launch {
             val current = db.userProfileDao().getProfileOnce() ?: userProfile.value
@@ -166,15 +165,14 @@ class ApexCoachViewModel(application: Application) : AndroidViewModel(applicatio
             db.userProfileDao().upsert(
                 current.copy(
                     isOnboarded = true,
-                    name = name.trim().ifBlank { "Aventureiro" },
+                    name = name.trim().ifBlank { "Caçador" },
                     birthDate = birthDate.trim(),
                     gender = gender,
                     age = age,
                     isMale = isMale,
                     heightCm = heightCm,
                     weightKg = weightKg,
-                    gymWorkoutTime = gymWorkoutTime.trim().ifBlank { "18:30" },
-                    volleyballTime = volleyballTime.trim(),
+                    avatarId = avatarId,
                     calorieTarget = targets.calories,
                     proteinTargetG = targets.proteinG,
                     carbsTargetG = targets.carbsG,
@@ -183,7 +181,15 @@ class ApexCoachViewModel(application: Application) : AndroidViewModel(applicatio
                     totalXp = 0
                 )
             )
-            _statusMessage.value = "Bem-vindo, $name! Jornada iniciada como Aprendiz (Nível 1)."
+            _statusMessage.value = "[SISTEMA] Despertar concluído! Bem-vindo, $name (Rank E • Aprendiz)."
+        }
+    }
+
+    fun updateAvatar(avatarId: String) {
+        viewModelScope.launch {
+            val current = db.userProfileDao().getProfileOnce() ?: userProfile.value
+            db.userProfileDao().upsert(current.copy(avatarId = avatarId))
+            _statusMessage.value = "[SISTEMA] Avatar do Caçador atualizado!"
         }
     }
 

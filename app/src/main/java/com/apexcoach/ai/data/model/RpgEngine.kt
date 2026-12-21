@@ -4,6 +4,34 @@ import java.time.LocalDate
 import java.time.Period
 import java.time.format.DateTimeFormatter
 
+enum class HunterAvatar(
+    val id: String,
+    val label: String,
+    val archetype: String
+) {
+    SHADOW("shadow", "Sombra", "Caçador Ágil"),
+    VALKYRIE("valkyrie", "Valquíria", "Caçadora Veloz"),
+    TITAN("titan", "Titã", "Força Bruta");
+
+    companion object {
+        fun fromId(id: String): HunterAvatar = entries.firstOrNull { it.id == id } ?: SHADOW
+    }
+}
+
+enum class HunterRank(val badge: String, val title: String, val minLevel: Int) {
+    E("RANK E", "Desperto", 1),
+    D("RANK D", "Caçador Iniciante", 6),
+    C("RANK C", "Caçador de Elite", 11),
+    B("RANK B", "Líder de Raid", 16),
+    A("RANK A", "Mestre da Guilda", 20),
+    S("RANK S", "Caçador Nacional", 30),
+    MONARCH("MONARCA", "Soberano das Sombras", 45);
+
+    companion object {
+        fun forLevel(level: Int): HunterRank = entries.lastOrNull { level >= it.minLevel } ?: E
+    }
+}
+
 enum class UserGender(val label: String) {
     MALE("Masculino"),
     FEMALE("Feminino"),
@@ -80,6 +108,7 @@ data class RpgLevelInfo(
     val xpForNextLevel: Int,
     val progressFraction: Float,
     val stage: GameStage,
+    val rank: HunterRank,
     val canChooseClass: Boolean
 )
 
@@ -146,6 +175,7 @@ object RpgEngine {
             xpForNextLevel = neededNext,
             progressFraction = (remaining.toFloat() / neededNext.toFloat()).coerceIn(0f, 1f),
             stage = stage,
+            rank = HunterRank.forLevel(level),
             canChooseClass = level >= CLASS_CHANGE_LEVEL && rpgClass == RpgClass.NOVICE
         )
     }
