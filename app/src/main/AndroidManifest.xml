@@ -37,7 +37,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ApexCoachAI">
 
-        <!-- Obrigatório pelo Health Connect para exibir a justificativa de privacidade -->
+        <!-- Obrigatório pelo Health Connect (Android 13 e Android 14+) -->
         <activity-alias
             android:name=".ViewPermissionUsageActivity"
             android:exported="true"
@@ -45,6 +45,7 @@
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity-alias>

@@ -72,6 +72,9 @@ interface MealDao {
 
     @Delete
     suspend fun delete(meal: MealEntryEntity)
+
+    @Query("DELETE FROM meal_entries")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -96,6 +99,9 @@ interface WorkoutLogDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(log: WorkoutLogEntity): Long
+
+    @Query("DELETE FROM workout_logs")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -105,6 +111,9 @@ interface BodyMeasurementDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(measurement: BodyMeasurementEntity): Long
+
+    @Query("DELETE FROM body_measurements")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -114,6 +123,9 @@ interface MovementAnalysisDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(analysis: MovementAnalysisEntity): Long
+
+    @Query("DELETE FROM movement_analyses")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -123,6 +135,9 @@ interface VolleyballTestDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(test: VolleyballTestEntity): Long
+
+    @Query("DELETE FROM volleyball_tests")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -132,6 +147,9 @@ interface RpgXpEventDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(event: RpgXpEventEntity): Long
+
+    @Query("DELETE FROM rpg_xp_events")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -144,6 +162,9 @@ interface DailySatietyDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(log: DailySatietyLogEntity)
+
+    @Query("DELETE FROM daily_satiety_logs")
+    suspend fun deleteAll()
 }
 
 @Dao

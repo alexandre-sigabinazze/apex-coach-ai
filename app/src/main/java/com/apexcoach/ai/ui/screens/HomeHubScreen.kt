@@ -94,8 +94,21 @@ fun HomeHubScreen(
 
     val healthPermissionLauncher = rememberLauncherForActivityResult(
         contract = PermissionController.createRequestPermissionResultContract()
-    ) { _ ->
-        viewModel.syncHealthConnect()
+    ) { granted ->
+        if (granted.isEmpty()) {
+            // Se o Android bloqueou o popup (ex.: negado antes ou One UI), abre direto as Configurações do Health Connect
+            viewModel.openHealthConnectSettings()
+        } else {
+            viewModel.syncHealthConnect()
+        }
+    }
+
+    fun triggerHealthConnect() {
+        if (viewModel.healthManager.isAvailable()) {
+            healthPermissionLauncher.launch(viewModel.healthManager.requiredPermissions)
+        } else {
+            viewModel.openHealthConnectSettings()
+        }
     }
 
     val todayIso = LocalDate.now().toString()
@@ -211,13 +224,7 @@ fun HomeHubScreen(
                     title = "Sincronizar Samsung / Fitbit / Xiaomi",
                     xp = "+30 XP",
                     done = healthQuestDone,
-                    onClick = {
-                        if (viewModel.healthManager.isAvailable()) {
-                            healthPermissionLauncher.launch(viewModel.healthManager.requiredPermissions)
-                        } else {
-                            showSettingsDialog = true
-                        }
-                    }
+                    onClick = { triggerHealthConnect() }
                 )
             }
         }
@@ -256,16 +263,10 @@ fun HomeHubScreen(
                         icon = Icons.Default.Watch,
                         label = "Wearables",
                         value = if (health.isConnected) "${health.stepsToday}" else "Conectar",
-                        sublabel = if (health.isConnected) "passos • sono ${health.sleepHoursLastNight}h" else "Samsung • Fitbit • Xiaomi",
+                        sublabel = if (health.isConnected) "passos • sono ${health.sleepHoursLastNight}h" else health.lastSyncedLabel,
                         accent = ManaPurpleGlow,
                         modifier = Modifier.weight(1f),
-                        onClick = {
-                            if (viewModel.healthManager.isAvailable()) {
-                                healthPermissionLauncher.launch(viewModel.healthManager.requiredPermissions)
-                            } else {
-                                showSettingsDialog = true
-                            }
-                        }
+                        onClick = { triggerHealthConnect() }
                     )
                     BentoMetricCard(
                         icon = Icons.Default.AutoAwesome,
@@ -370,6 +371,11 @@ fun HomeHubScreen(
             updateState = updateState,
             onCheckUpdate = { viewModel.checkForAppUpdate() },
             onInstallUpdate = { url, ver -> viewModel.downloadAndInstallUpdate(url, ver) },
+            onOpenHealthConnect = { viewModel.openHealthConnectSettings() },
+            onClearAllData = {
+                viewModel.clearAllHistoryData()
+                showSettingsDialog = false
+            },
             onDismiss = { showSettingsDialog = false },
             onSaveAll = { n, dob, g, h, w, av, key ->
                 viewModel.updateAccountProfile(n, dob, g, h, w, av, key)

@@ -467,7 +467,42 @@ class ApexCoachViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun syncHealthConnect() {
         viewModelScope.launch {
-            _healthSnapshot.value = healthManager.readTodaySnapshot()
+            val snap = healthManager.readTodaySnapshot()
+            _healthSnapshot.value = snap
+            if (snap.isConnected) {
+                _statusMessage.value = "Wearables sincronizados: ${snap.stepsToday} passos • Sono ${snap.sleepHoursLastNight}h"
+            }
+        }
+    }
+
+    fun openHealthConnectSettings() {
+        healthManager.openHealthConnectSettingsOrStore()
+    }
+
+    fun clearAllHistoryData() {
+        viewModelScope.launch {
+            db.mealDao().deleteAll()
+            db.workoutLogDao().deleteAll()
+            db.bodyMeasurementDao().deleteAll()
+            db.movementAnalysisDao().deleteAll()
+            db.volleyballTestDao().deleteAll()
+            db.rpgXpEventDao().deleteAll()
+            db.dailySatietyDao().deleteAll()
+            val current = db.userProfileDao().getProfileOnce() ?: userProfile.value
+            db.userProfileDao().upsert(
+                current.copy(
+                    totalXp = 0,
+                    rpgClass = RpgClass.NOVICE,
+                    statStr = 5,
+                    statAgi = 5,
+                    statVit = 5,
+                    statInt = 5,
+                    statDex = 5,
+                    statLuk = 5
+                )
+            )
+            _statusMessage.value = "Histórico zerado! Todos os dados de exemplo foram removidos."
+            refreshCoachAdvice()
         }
     }
 

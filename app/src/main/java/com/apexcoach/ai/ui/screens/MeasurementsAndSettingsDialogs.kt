@@ -231,6 +231,8 @@ fun AccountAndSettingsDialog(
     updateState: UpdateUiState,
     onCheckUpdate: () -> Unit,
     onInstallUpdate: (apkUrl: String, latestVersion: String) -> Unit,
+    onOpenHealthConnect: () -> Unit = {},
+    onClearAllData: () -> Unit = {},
     onDismiss: () -> Unit,
     onSaveAll: (
         name: String,
@@ -413,6 +415,24 @@ fun AccountAndSettingsDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = SystemTextGray
                 )
+                OutlinedButton(
+                    onClick = onOpenHealthConnect,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Abrir Configurações do Health Connect", color = ManaPurpleGlow)
+                }
+
+                HorizontalDivider(color = SystemPanelBorder)
+
+                Text("Dados do Aplicativo", color = RankGoldOrange, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                OutlinedButton(
+                    onClick = onClearAllData,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Limpar Histórico / Zerar Dados de Exemplo", color = EnergeticOrange)
+                }
             }
         },
         confirmButton = {
